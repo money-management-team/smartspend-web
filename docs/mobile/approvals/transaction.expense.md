@@ -1,6 +1,6 @@
 # Approval: transaction.expense            (registry: POST /transactions/expense, moves true, key client, dedup key-atomic, tier 4)
 
-**Status: PENDING. Not approved.** Proposed for the first Mobile release.
+**Status: OWNER-APPROVED WITH CONDITIONS (2026-11-30). NOT ACTIVATED.** The write is still closed (`APPROVED = Object.freeze([])`); its register row stays "Not approved" until the separate activation commit. Proposed for the first Mobile release.
 
 ## Identity
 - Backend code the evidence was gathered on: local checkout of `fix/financial-idempotency-p0` @ `fee7272`; `app`, `config`, `routes`, `database` and `bootstrap` are byte-identical to production `a82197f` (`git diff fee7272 a82197f` empty for those paths, checked 2026-11-27).
@@ -28,21 +28,21 @@
 - How we would stop: rebuild without the operation in `APPROVED` (or with Mobile off) and redeploy through the production workflow.
 
 ## HTTP 408
-- The 408 evidence (HTTP-408-EVIDENCE.md) is **not satisfied** (Chrome's own automatic resend was not reproduced). The owner decided on 2026-11-27 to proceed without it, conditionally, for this release: [local-evidence-exception.md](local-evidence-exception.md) section 3 and [WRITE-APPROVAL-REGISTER.md](../WRITE-APPROVAL-REGISTER.md) section 6. This write's own decision below is still PENDING.
+- The 408 evidence (HTTP-408-EVIDENCE.md) is **not satisfied** (Chrome's own automatic resend was not reproduced). The owner decided on 2026-11-27 to proceed without it, conditionally, for this release: [local-evidence-exception.md](local-evidence-exception.md) section 3 and [WRITE-APPROVAL-REGISTER.md](../WRITE-APPROVAL-REGISTER.md) section 6. This write's own decision (owner, 2026-11-30) is recorded below.
 
 ## Owner sign-off (to be completed by the owner; nothing below is pre-filled)
 Owner-only review for this release (independent reviewer waived, [register](../WRITE-APPROVAL-REGISTER.md) section 6, 2026-11-30). Tick each line only if it is true on the day of signing:
-- [ ] I have read the evidence above for this write and accept it in place of hosted staging ([local-evidence-exception.md](local-evidence-exception.md)).
-- [ ] I accept the database difference (rule 4): the evidence was gathered on MySQL 8.4.13; production runs MariaDB 11.8.9, covered by the backend compatibility run (268 / 268 PASS, owner-reported 2026-11-30).
-- [ ] Production still runs backend `a82197f` with the P0 code unchanged.
-- [ ] I accept the HTTP 408 and tier 2 decisions of 2026-11-27 as they apply to this write (unchanged).
-- [ ] Devices: Android installed-PWA checks owner-reported PASS; real iPhone testing postponed until after launch and the residual iOS risk accepted (owner decision 2026-11-30).
-- [ ] Ledger and balances will be monitored for the first week after this write is opened.
-- Owner signature (name, role, date): **PENDING**
+- [x] I have read the evidence above for this write and accept it in place of hosted staging ([local-evidence-exception.md](local-evidence-exception.md)).
+- [x] I accept the database difference (rule 4): the evidence was gathered on MySQL 8.4.13; production runs MariaDB 11.8.9, covered by the backend compatibility run (268 / 268 PASS, owner-reported 2026-11-30).
+- [ ] Production still runs backend `a82197f` with the P0 code unchanged. **PENDING:** owner-reported; not yet verified from deployment evidence (the deploy run or the server's deployed revision). Must be verified before activation.
+- [x] I accept the HTTP 408 and tier 2 decisions of 2026-11-27 as they apply to this write (unchanged).
+- [x] Devices: Android installed-PWA checks owner-reported PASS; real iPhone testing postponed until after launch and the residual iOS risk accepted (owner decision 2026-11-30).
+- [x] Ledger and balances will be monitored for the first week after this write is opened.
+- Owner decision: **APPROVED WITH CONDITIONS** by the project's sole owner, 2026-11-30; given in ChatGPT and relayed by the owner to the Claude Code session that recorded it (no signed copy is held in the repository).
 
 ## Decision
-- [ ] Approved   [ ] Approved with conditions (list)   [ ] Rejected   — **PENDING**
-- Approver (name, role, date): **PENDING**            Reviewer, not the tester: **Waived** (owner decision 2026-11-30, [register](../WRITE-APPROVAL-REGISTER.md) section 6; owner signature required)
+- [ ] Approved   [x] Approved with conditions (list)   [ ] Rejected   — owner, 2026-11-30. Conditions: (1) production backend `a82197f` with the P0 code unchanged is verified from deployment evidence before activation (**PENDING**); (2) after the first deploy with `public/.htaccess`, `/`, `/m/` and `/smartspend-mobile-sw.js` return `Cache-Control: no-cache` (**PENDING**); (3) ledger and balances are monitored for the first week after activation.
+- Approver: the project's sole owner, 2026-11-30; given in ChatGPT and relayed by the owner to the Claude Code session that recorded it (no signed copy is held in the repository).            Reviewer, not the tester: **Waived** (owner decision 2026-11-30, [register](../WRITE-APPROVAL-REGISTER.md) section 6; owner signature required)
 - Tester: Claude Code session for the project owner, 2026-11-27 (local runs described above).
 - The exact change that will open it: a separate reviewed commit adding the operation to `APPROVED` in `src/mobile/data/writeGate.js`, updating the register row and the guard tests (register section 5). **Not made.**
 - Re-review required when: the production backend commit, database engine or version differs from the one recorded; the write's classification or payload changes; the hosting or browser support changes.

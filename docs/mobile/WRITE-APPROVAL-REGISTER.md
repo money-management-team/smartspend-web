@@ -1,6 +1,6 @@
 # Mobile — per-write approval register and template
 
-**Status (2026-11-27): no write is approved. `APPROVED` in `src/mobile/data/writeGate.js` is `Object.freeze([])`, and every one of the 53 registered writes is "Not approved" below.** This file is the single place that records, per write, what must be true before it may be opened, and the form an approval takes. It is checked against the registry by `tests/mobileApprovalRegister.test.mjs`, which fails if a write is added to the registry without a row here, or if a row says anything other than "Not approved" while `APPROVED` is empty. **That test keeps the document honest. It is not evidence that any write is safe.**
+**Status (2026-11-30): no write is approved in source and none is open. `APPROVED` in `src/mobile/data/writeGate.js` is `Object.freeze([])`, and every one of the 53 registered writes is "Not approved" below. The owner has approved nine writes with conditions in their `approvals/<operation>.md` files (section 6, 2026-11-30); a row changes only in the activation commit of rule 5.** This file is the single place that records, per write, what must be true before it may be opened, and the form an approval takes. It is checked against the registry by `tests/mobileApprovalRegister.test.mjs`, which fails if a write is added to the registry without a row here, or if a row says anything other than "Not approved" while `APPROVED` is empty. **That test keeps the document honest. It is not evidence that any write is safe.**
 
 Read with [STAGING-READINESS.md](STAGING-READINESS.md), [HTTP-408-EVIDENCE.md](HTTP-408-EVIDENCE.md), [AI-STAGING-TEST-PLAN.md](AI-STAGING-TEST-PLAN.md), [NOTIFICATION-PILOT.md](NOTIFICATION-PILOT.md) and [SECURITY-AND-FINANCIAL-GATES.md](SECURITY-AND-FINANCIAL-GATES.md).
 
@@ -229,3 +229,33 @@ The project owner explicitly approved, on 2026-11-30, **waiving the independent 
 | 4 | Signatures | Owner only; all nine **PENDING** |
 | 5 | First-week ledger / balance monitoring | After activation |
 | — | Hosting no-cache | `public/.htaccess` (`3c7fc39`, `61a6393`); verify with `curl -I` after the first deploy that contains it |
+
+### 2026-11-30 (final): owner decisions for the nine first-release writes
+
+The project's sole owner explicitly approved each of the nine writes below, one by one, on 2026-11-30. The decisions were given in ChatGPT and relayed by the owner to the Claude Code session that recorded them; no signed copy is held in the repository. Each is recorded in its own file as **APPROVED WITH CONDITIONS, NOT ACTIVATED**, referencing the accepted local evidence, MariaDB 11.8.9 (268 / 268), the HTTP 408 and tier 2 decisions of 2026-11-27 and the iPhone waiver. The owner-only review (independent reviewer waived) is unchanged.
+
+| Write | Tier | Owner decision | Activated |
+|---|---|---|---|
+| `transaction.expense` | 4 | Approved with conditions | no |
+| `transaction.income` | 4 | Approved with conditions | no |
+| `transfer.create` | 4 | Approved with conditions | no |
+| `goal.create` | 4 | Approved with conditions | no |
+| `goal.contribution` | 4 | Approved with conditions | no |
+| `goal.withdrawal` | 4 | Approved with conditions | no |
+| `account.create` | 2 | Approved with conditions | no |
+| `budget.create` | 2 | Approved with conditions | no |
+| `category.create` | 2 | Approved with conditions | no |
+
+- **Excluded:** the other 44 registered writes, `account.update` and `budget.update` included. Their rows and the rows above stay "Not approved" in section 3 until the activation commit.
+- **Production condition status:**
+
+| Condition | Status |
+|---|---|
+| Backend `a82197f` with the P0 code unchanged, from deployment evidence | **PENDING.** Owner-reported. Not verifiable from this workstation on 2026-11-30: the backend repository cannot be fetched (SSH key unreadable), the GitHub Actions runs need credentials, and the API exposes no revision. Supporting only: the last fetched `origin/develop` tip is `a82197f` and the backend deploy workflow publishes `develop`; `/up` answers 200. Verify from the deploy run log or the server's checked-out revision. |
+| Production database MariaDB 11.8.9, compatibility 268 / 268 | Owner-reported; accepted in each decision |
+| Hosting: `Cache-Control: no-cache` on `/`, `/m/`, `/smartspend-mobile-sw.js` | **PENDING** until the first deploy with `public/.htaccess` and a `curl -I` check |
+| Android installed PWA | Owner-reported PASS (installation, standalone, sign-in, navigation, offline) |
+| iPhone | Postponed by owner waiver; residual risk accepted |
+| First-week ledger / balance monitoring | After activation |
+
+- **Activation (not done):** one reviewed commit per write, or one commit naming each write, that adds it to `APPROVED`, changes its row to the approved status and updates the guard tests (rule 5), made only after the two PENDING conditions above are closed.
