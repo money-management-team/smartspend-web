@@ -30,7 +30,7 @@
 
 ## Decision
 - [ ] Approved   [ ] Approved with conditions (list)   [ ] Rejected   — **PENDING**
-- Approver (name, role, date): **PENDING**            Reviewer, not the tester (name, date): **PENDING**
+- Approver (name, role, date): **PENDING**            Reviewer, not the tester: **Waived** (owner decision 2026-11-30, [register](../WRITE-APPROVAL-REGISTER.md) section 6; owner signature required)
 - Tester: Claude Code session for the project owner, 2026-11-27 (local runs described above).
 - The exact change that will open it: a separate reviewed commit adding the operation to `APPROVED` in `src/mobile/data/writeGate.js`, updating the register row and the guard tests (register section 5). **Not made.**
 - Re-review required when: the production backend commit or MySQL version differs from the one recorded; the write's classification or payload changes; the hosting or browser support changes.

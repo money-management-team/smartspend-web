@@ -189,3 +189,28 @@ The project owner stated, on 2026-11-27: **"موافق على الاعتماد �
 5. Ledger and balances are monitored for the first week after activation.
 - **Not decided here, still PENDING:** each write's signature (approver and reviewer) and the activation itself. Every row in section 3 stays "Not approved" and `APPROVED` stays `Object.freeze([])` until a write's file is signed; opening a write is then the separate reviewed commit of rule 5.
 - **Out of scope:** `account.update`, `budget.update` and every untested write stay excluded.
+
+### 2026-11-30: owner-only review (independent reviewer waived), and condition status
+
+The project owner explicitly approved, on 2026-11-30, **waiving the independent reviewer** of rule 2 and of condition 4 above, for **this release only** and for the nine writes of [approvals/local-evidence-exception.md](approvals/local-evidence-exception.md) section 4 only.
+
+- **What changes:** each of the nine writes needs the **owner's own signature** in its `approvals/<operation>.md`; the "Reviewer, not the tester" line reads "Waived (owner decision 2026-11-30)". Condition 4 is replaced by: "Each of the nine writes is signed by the owner."
+- **What does not change:** every write's decision stays **PENDING** until the owner signs that write's file; every row in section 3 stays "Not approved"; `APPROVED` stays `Object.freeze([])`; opening a write is still the separate reviewed commit of rule 5. The waiver does not extend to any later release or any other write.
+- **Risks of an owner-only review (accepted by this decision):**
+  - No second person checks the evidence: a mistake in a record, a misread test result or a wrong classification can go unnoticed, because the person deciding is also the person who reads the evidence.
+  - The tester's and the approver's view can coincide (the same assumptions behind the tests and the decision).
+  - Less protection against pressure to release: nobody outside the decision can stop it.
+  - Mitigations kept: one write, one signature (rule 1); every write still closed in source until a separate commit; the automated register check (`tests/mobileApprovalRegister.test.mjs`); first-week ledger vs balance monitoring (condition 5); rollback by rebuilding with the write closed or Mobile off.
+
+**Condition status (2026-11-30):**
+
+| # | Condition | Status |
+|---|---|---|
+| 1 | Production database confirmed (BE-05) | **Recorded:** production runs **MariaDB 11.8.9**; backend compatibility suite on it **268 / 268 PASS** (owner-reported, 2026-11-30). See the open point below. |
+| 2 | Production backend `a82197f`, P0 code unchanged | Confirmed by the owner (2026-11-30) |
+| 3 | Installed PWA on real devices | **Android (Chrome): installation PASS** (owner, 2026-11-30, after `bd8134e`); the other Android checks and **every iPhone check are outstanding** ([PWA-AND-DEVICE-QA.md](PWA-AND-DEVICE-QA.md)) |
+| 4 | Signatures | Owner-only (above); all nine **PENDING** |
+| 5 | First-week ledger / balance monitoring | After activation |
+| — | Hosting: `index.html` and the worker served with `Cache-Control: no-cache` on Hostinger | **Outstanding.** Production serves `index.html` with no `Cache-Control` (checked 2026-11-30); see [RELEASE-AND-ROLLBACK.md](RELEASE-AND-ROLLBACK.md) "Hosting the release must have" |
+
+**Open point (rule 4):** the write evidence was gathered on **MySQL 8.4.13**; production runs **MariaDB 11.8.9**. Rule 4 makes an approval void when the engine differs. The 268 / 268 compatibility run is the evidence that bridges the two engines; the owner must state, in each write's signature, that it is accepted for that write.
