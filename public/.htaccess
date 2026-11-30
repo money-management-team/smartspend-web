@@ -1,0 +1,27 @@
+# SmartSpend web host rules (Apache / LiteSpeed on Hostinger).
+# Shipped in every build from public/.htaccess, so each release carries them.
+# See docs/mobile/RELEASE-AND-ROLLBACK.md "Hosting the release must have".
+
+Options -Indexes
+
+# Single-page app: any path that is not a real file is answered by index.html.
+# Directories are deliberately not exempted: a PWA build has a real dist/m/
+# folder, and /m and /m/ must still reach the app.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteRule ^ /index.html [L]
+</IfModule>
+
+# index.html and the service workers must always be revalidated, or phones keep
+# an old app shell or an old worker. Hashed /assets/* files keep the host default.
+<IfModule mod_headers.c>
+  <FilesMatch "^(index\.html|smartspend-mobile-sw\.js|sw\.js|manifest\.webmanifest)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>
+
+<IfModule mod_mime.c>
+  AddType text/javascript .js .mjs
+  AddType application/manifest+json .webmanifest
+</IfModule>

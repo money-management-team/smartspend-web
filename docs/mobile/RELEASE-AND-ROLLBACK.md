@@ -66,7 +66,11 @@ The production workflow decides Mobile in its "Resolve Mobile release" step, fai
 
 ### Hosting the release must have (outside this repository)
 
-The repository ships no server configuration (no `public/.htaccess`; the fallback lives on the host's `deploy.sh`/web server). Before the first Mobile run, confirm on the host:
+The repository ships one host file, `public/.htaccess` (since 2026-11-30), copied into every build so each release carries it: SPA fallback for every non-file path (directories included, so `/m/` reaches the app although a PWA build has a `dist/m/` folder), `Cache-Control: no-cache` on `index.html`, `smartspend-mobile-sw.js`, `sw.js` (retire) and `manifest.webmanifest`, and the JavaScript and `application/manifest+json` MIME types. Pinned by `tests/hostingRules.test.mjs`. Before it was added, production served `index.html` with no `Cache-Control` (checked 2026-11-30).
+
+**Hostinger action before the first deploy that contains it:** the production `deploy.sh` lives only on the host (`/home/u316277277/deploy/smartspend-web/deploy.sh`). Check that it publishes the release's own `.htaccess` (and does not overwrite it with a host copy); merge into `public/.htaccess` any rule a host `.htaccess` has today (HTTPS redirect, security headers), since the shipped file then replaces it. After each deploy purge the Hostinger CDN cache and check with `curl -I` that `/`, `/m/` and `/smartspend-mobile-sw.js` return `Cache-Control: no-cache`. (The staging workflow writes its own `dist/.htaccess` over this one; its `.js` immutable rule would also pin the worker, to fix before staging runs a PWA build.)
+
+Before the first Mobile run, confirm on the host:
 - `/m`, `/m/` and every `/m/*` path serve `index.html` (SPA fallback), but `/m/manifest.webmanifest` and `/m/*.png` are served as files;
 - `/smartspend-mobile-sw.js` served as `text/javascript` with `Cache-Control: no-cache`; `index.html` `no-cache`; `/assets/*` immutable; the manifest as `application/manifest+json`;
 - HTTPS on the web origin (a worker needs it); CORS on the API allows that origin; security headers unchanged;
