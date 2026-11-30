@@ -129,3 +129,22 @@ Headless Chrome 157 at 390 × 844 (touch, device scale 2) against a **local** st
 Screenshots (kept in the session scratchpad, not in the repository): Home signed in, More with the install card, the offline page at `/m` and `/m/`, the update notice, the HEIC refusal in English and Arabic.
 
 Not exercised in a browser: upgrading from a registration made by the first builds (`/m/sw.js`, scope `/m/`); it is covered by a unit test only. Still unverified, as before: real devices (the actual install prompt, standalone launch, safe areas, iOS Add to Home Screen), screen readers and the real host.
+
+## Signed-out installability fix (2026-11-30)
+
+- **Blocker found on a real Android phone ("This app cannot be installed"):** the manifest link and the worker registration were added only by the signed-in shell (`usePwa` in `MobileAppShell`). A first visit lands on `/m/signin`, which had neither, so Chrome reported `no-manifest`. Earlier checks had all run on signed-in pages.
+- **Fix:** `MobileApp.jsx` now runs `syncPwa()` for every `/m` page, signed in or not, and owns `releaseHead()` (when Mobile itself unmounts). `usePwa` keeps the update, offline and install state and reuses the same registration; it no longer removes the head metadata, so signing out keeps the manifest.
+- **Evidence:** headless Chrome (Android emulation) over a temporary Cloudflare quick tunnel to a local `--mode preview` PWA build. On `/m/signin`: manifest linked, no parse errors, worker active with scope `/m`, `Page.getInstallabilityErrors` empty (before the fix: `no-manifest`). `tests/mobilePwa.test.mjs` 20/20.
+- **Real Android device (Chrome, same tunnel and build, after the fix):**
+
+  | Check | Result |
+  |---|---|
+  | Installation from Chrome | **PASS** (owner, 2026-11-30) |
+  | Standalone launch from the home-screen icon | PENDING |
+  | Sign-in inside the installed app | PENDING |
+  | Navigation, Arabic RTL and English, light and dark | PENDING |
+  | Offline page (airplane mode) | PENDING |
+  | Update prompt (Reload tap) | PENDING |
+  | Safe areas on a notched phone | PENDING |
+
+- **iPhone (Safari, Add to Home Screen):** not yet run; every check PENDING.
