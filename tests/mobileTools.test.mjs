@@ -124,7 +124,7 @@ describe("device preferences", () => {
 describe("quick entries", () => {
   const backend = () => transactionsBackend([tx(1)], { accounts: [account({ id: 1 }), account({ id: 2, name: "Bank" })] });
 
-  it("a template is saved on this device, opens the expense form filled in, and the form still sends nothing", async () => {
+  it("a template is saved on this device and opens the expense form filled in; nothing is sent until Confirm is tapped", async () => {
     await open("/m/templates", backend());
     await click(action("new-template"));
     const form = q("[data-sm-form='template']");
@@ -143,7 +143,9 @@ describe("quick entries", () => {
     assert.equal(q("[data-sm-field='account_id'] select").value, "2");
     assert.equal(q("[data-sm-field='amount'] input").value, "12.5");
     await submit(q("form.sm-draft-form"));
-    assert.equal(action("send").disabled, true);
+    // transaction.expense is a launch write: the review ends at an enabled Confirm, and reaching it sends nothing.
+    assert.equal(action("send").disabled, false);
+    assert.ok(api.calls.every((call) => call.method === "GET"), "a template and its review send no write");
   });
 
   it("deleting asks first", async () => {

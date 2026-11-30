@@ -6,6 +6,7 @@ import { RouterProvider, createMemoryRouter } from "react-router-dom";
 import { change, click, flush, installDom, render, submit } from "./helpers/dom.mjs";
 import { createI18n, withI18n } from "./helpers/i18n.mjs";
 import { envelope, installBrowserStubs, mockFetch } from "./helpers/mockFetch.mjs";
+import { LAUNCH_WRITES } from "./helpers/launchWrites.mjs";
 
 /*
  * POST /debts, POST /savings-goals and POST /recurring-transactions require an
@@ -306,11 +307,12 @@ describe("Mobile: the three creates", () => {
     "recurring.create": { operation: "recurring.create", ids: {}, input: { account_id: 3, category_id: 4, name: "Rent", type: "expense", amount: "5.0000", frequency: "monthly", start_date: "2026-11-01" } },
   };
 
-  it("stay closed in the shipped source", () => {
+  it("in the shipped source only goal.create is open (a launch write), and it still refuses to send without a key", () => {
     for (const operation of Object.keys(writes)) {
       assert.equal(gate.MOBILE_WRITES[operation].key, "client");
-      assert.equal(gate.isWriteOpen(operation), false);
-      assert.throws(() => sendWorkflowWrite(writes[operation], KEY), { name: "WriteClosedError" });
+      assert.equal(gate.isWriteOpen(operation), LAUNCH_WRITES.includes(operation), operation);
+      if (LAUNCH_WRITES.includes(operation)) assert.throws(() => sendWorkflowWrite(writes[operation]), /needs an Idempotency-Key/);
+      else assert.throws(() => sendWorkflowWrite(writes[operation], KEY), { name: "WriteClosedError" });
     }
   });
 

@@ -705,12 +705,10 @@ describe("deployment metadata", () => {
     assert.match(workflow, /https:\/\/smartspend-api\.anasalharazeen\.com\/api/);
   });
 
-  it("the repository ships no SPA fallback for Hostinger, which is why deep links need a production check", () => {
-    // Documented in docs/whatsapp/production-readiness.md: the fallback lives on the server.
-    const publicFiles = readFileSync(new URL("../../.gitignore", import.meta.url), "utf8");
-    assert.ok(publicFiles.length > 0);
-    let found = true;
-    try { readFileSync(new URL("../../public/.htaccess", import.meta.url)); } catch { found = false; }
-    assert.equal(found, false);
+  it("the repository ships the Hostinger SPA fallback, so deep links such as /whatsapp/drafts/{id} reach the app", () => {
+    // public/.htaccess (docs/mobile/RELEASE-AND-ROLLBACK.md, pinned by tests/hostingRules.test.mjs); deep links still need a production check after deploy.
+    const rules = readFileSync(new URL("../../public/.htaccess", import.meta.url), "utf8");
+    assert.ok(rules.includes("RewriteCond %{REQUEST_FILENAME} !-f"), "every non-file path is rewritten");
+    assert.ok(rules.includes("RewriteRule ^ /index.html [L]"), "to index.html");
   });
 });

@@ -30,7 +30,7 @@ Conclusion: the in-memory key is safe under these guarantees, so no persistence 
 
 ## 3. SPA routing on Hostinger (must be tested live)
 
-The repository ships no SPA fallback for Hostinger: `vercel.json` is a leftover from the previous host, `public/` has no `.htaccess`, and the deploy workflow rsyncs `dist/` and runs `deploy.sh` on the server (outside this repository). Direct requests to `/dashboard/*` already depend on the server rewriting unknown paths to `index.html`, and `/whatsapp/drafts/{id}` needs the same rule.
+The repository ships the Hostinger SPA fallback in `public/.htaccess` (copied into every build; see `docs/mobile/RELEASE-AND-ROLLBACK.md`): every path that is not a real file is answered by `index.html`, so `/dashboard/*` and `/whatsapp/drafts/{id}` reach the app. `vercel.json` is a leftover from the previous host. The production `deploy.sh` publishes the build's own `.htaccess`; a deep link still needs a check on production after the first deploy that contains it.
 
 Test after deployment (expected: HTTP 200 and the SmartSpend `index.html`, not a host 404):
 

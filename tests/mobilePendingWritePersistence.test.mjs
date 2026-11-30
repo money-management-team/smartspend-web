@@ -5,7 +5,7 @@ import { after, afterEach, beforeEach, describe, it } from "node:test";
 import { change, click, submit } from "./helpers/dom.mjs";
 import { FORM_WRITES, account, envelope, installFakeApi } from "./helpers/mobileApi.mjs";
 import { TOKEN_A, USER_A, dom, mountMobile, q, resetEnvironment, settle, storeSession, window } from "./helpers/mobileHarness.mjs";
-import { APPROVED_LINE } from "./helpers/launchWrites.mjs";
+import { APPROVED_LINE, LAUNCH_WRITES } from "./helpers/launchWrites.mjs";
 
 const pendingWriteStorage = await import("../src/mobile/data/pendingWriteStorage.js");
 const { clearPendingWrite, clearPendingWritesForUser, hashFingerprint, readPendingWrite, writePendingWrite } = pendingWriteStorage;
@@ -259,14 +259,15 @@ describe("useWorkflowSubmit.js: surviving a reload (through forms/DraftForm.jsx)
 
 /* ------------------------------------------------------------- Mobile write gate: unchanged */
 
-describe("Mobile write gate: Phase 6D opens nothing", () => {
-  it("transaction.expense, transaction.income and transaction.correct (and every other write) stay closed by default", () => {
+describe("Mobile write gate: Phase 6D opens nothing of its own", () => {
+  it("only the nine launch writes are open (expense and income among them); transaction.correct and every other write stay closed", () => {
     for (const operation of Object.keys(gate.MOBILE_WRITES)) {
-      assert.equal(gate.isWriteOpen(operation), false, operation);
+      assert.equal(gate.isWriteOpen(operation), LAUNCH_WRITES.includes(operation), operation);
     }
+    assert.equal(gate.isWriteOpen("transaction.correct"), false);
   });
 
-  it("the shipped APPROVED list is still empty (source audit)", () => {
+  it("the shipped APPROVED list is the launch list (source audit)", () => {
     const source = readFileSync(new URL("../src/mobile/data/writeGate.js", import.meta.url), "utf8");
     assert.ok(String(source).includes(APPROVED_LINE));
   });
