@@ -5,6 +5,7 @@ import { after, afterEach, beforeEach, describe, it } from "node:test";
 import { change, click, submit } from "./helpers/dom.mjs";
 import { FORM_WRITES, account, envelope, failure, installFakeApi } from "./helpers/mobileApi.mjs";
 import { TOKEN_A, USER_A, dom, mountMobile, q, resetEnvironment, settle, storeSession, window } from "./helpers/mobileHarness.mjs";
+import { LAUNCH_WRITES } from "./helpers/launchWrites.mjs";
 
 const gate = await import("../src/mobile/data/writeGate.js");
 const { sendWorkflowWrite, SENDABLE_OPERATIONS } = await import("../src/mobile/data/writeApi.js");
@@ -94,9 +95,11 @@ describe("what each form sends (exact backend fields)", () => {
   });
 });
 
-describe("the send path while the gate is closed (the product)", () => {
+describe("the send path while the gate is closed (the rollback state)", () => {
   let api;
+  beforeEach(() => gate.setWriteApprovalsForTests([]));
   afterEach(() => {
+    gate.setWriteApprovalsForTests(null);
     api?.restore();
     api = null;
   });
@@ -288,8 +291,8 @@ describe("a reviewed receipt, with its write opened for the test", () => {
 });
 
 describe("the product state", () => {
-  it("every form write is closed (the reviews end at a disabled button: tests/mobileForms.test.mjs)", () => {
-    for (const workflow of Object.values(WORKFLOWS)) assert.equal(gate.isWriteOpen(workflow.operation), false, workflow.operation);
+  it("of the form writes, only the launch writes are open (the others end at a disabled button: tests/mobileForms.test.mjs)", () => {
+    for (const workflow of Object.values(WORKFLOWS)) assert.equal(gate.isWriteOpen(workflow.operation), LAUNCH_WRITES.includes(workflow.operation), workflow.operation);
   });
 });
 

@@ -7,6 +7,7 @@ import { change, click, submit } from "./helpers/dom.mjs";
 import { FORM_WRITES, envelope, installFakeApi } from "./helpers/mobileApi.mjs";
 import { paginator } from "./helpers/planningFixture.mjs";
 import { TOKEN_A, USER_A, dom, mountMobile, q, qa, resetEnvironment, settle, storeSession, window } from "./helpers/mobileHarness.mjs";
+import { APPROVED_LINE } from "./helpers/launchWrites.mjs";
 
 const gate = await import("../src/mobile/data/writeGate.js");
 const { sendWorkflowWrite } = await import("../src/mobile/data/writeApi.js");
@@ -249,7 +250,7 @@ describe("the registration", () => {
       assert.deepEqual({ ...gate.MOBILE_WRITES[operation] }, { endpoint, moves: false, key, serverDedup: dedup }, operation);
       assert.equal(gate.isWriteOpen(operation), false, operation);
     }
-    assert.match(readFileSync(new URL("../src/mobile/data/writeGate.js", import.meta.url), "utf8"), /const APPROVED = Object\.freeze\(\[\]\);/);
+    assert.ok(String(readFileSync(new URL("../src/mobile/data/writeGate.js", import.meta.url), "utf8")).includes(APPROVED_LINE));
   });
 
   it("the senders refuse without a request while closed, and the message refuses without a key when open", () => {

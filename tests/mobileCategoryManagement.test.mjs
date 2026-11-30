@@ -6,6 +6,7 @@ import { after, afterEach, beforeEach, describe, it } from "node:test";
 import { change, click } from "./helpers/dom.mjs";
 import { CATEGORY_WRITES, FORM_WRITES, envelope, installFakeApi } from "./helpers/mobileApi.mjs";
 import { TOKEN_A, USER_A, dom, mountMobile, q, qa, resetEnvironment, settle, storeSession, window } from "./helpers/mobileHarness.mjs";
+import { APPROVED_LINE, LAUNCH_WRITES } from "./helpers/launchWrites.mjs";
 
 const gate = await import("../src/mobile/data/writeGate.js");
 const { sendWorkflowWrite } = await import("../src/mobile/data/writeApi.js");
@@ -160,12 +161,12 @@ afterEach(async () => {
 });
 
 describe("the registration", () => {
-  it("create is unique-index (no replay), update is unchanged, archive is once-only; none moves money; all closed", () => {
+  it("create is unique-index (no replay), update is unchanged, archive is once-only; none moves money; only create is open (a launch write)", () => {
     assert.deepEqual({ ...gate.MOBILE_WRITES["category.create"] }, { endpoint: "POST /categories", moves: false, key: "none", serverDedup: "unique-index" });
     assert.deepEqual({ ...gate.MOBILE_WRITES["category.update"] }, { endpoint: "PATCH /categories/{id}", moves: false, key: "none", serverDedup: "unique-index" });
     assert.deepEqual({ ...gate.MOBILE_WRITES["category.archive"] }, { endpoint: "POST /categories/{id}/archive", moves: false, key: "none", serverDedup: "once-only" });
-    for (const operation of OPS) assert.equal(gate.isWriteOpen(operation), false);
-    assert.match(readFileSync(new URL("../src/mobile/data/writeGate.js", import.meta.url), "utf8"), /const APPROVED = Object\.freeze\(\[\]\);/);
+    for (const operation of OPS) assert.equal(gate.isWriteOpen(operation), LAUNCH_WRITES.includes(operation), operation);
+    assert.ok(String(readFileSync(new URL("../src/mobile/data/writeGate.js", import.meta.url), "utf8")).includes(APPROVED_LINE));
   });
 
   it("there is no restore operation, because the backend has none", () => {
@@ -174,6 +175,7 @@ describe("the registration", () => {
 
   it("the senders refuse without a request while closed", () => {
     api = installFakeApi(() => ({ body: envelope({}) }), { allowWrites: [...CATEGORY_WRITES, FORM_WRITES.categoryArchive] });
+    gate.setWriteApprovalsForTests([]); // the rollback state: every write closed
     assert.throws(() => sendCategoryCreate({ workspace_id: 1, name: "x", type: "expense" }), (error) => error.name === "WriteClosedError");
     assert.throws(() => sendCategoryUpdate("1", { name: "x" }), (error) => error.name === "WriteClosedError");
     assert.throws(() => sendWorkflowWrite({ operation: "category.archive", ids: { categoryId: "1" }, input: {} }), (error) => error.name === "WriteClosedError");
@@ -181,20 +183,20 @@ describe("the registration", () => {
   });
 });
 
-describe("gate closed (the product)", () => {
+describe("gate closed (the rollback state: every write closed by the test switch)", () => {
   it("the create and edit pages offer no form and send nothing; the archive form can be reviewed but Confirm is disabled", async () => {
-    await open("/m/planning/categories/new", {}, { approve: null });
+    await open("/m/planning/categories/new", {}, { approve: [] });
     assert.ok(q("[data-sm-note='write-closed'], [data-sm-closed], .sm-closed") ?? q("main"));
     assert.equal(nameInput(), null);
     await view.unmount();
     api.restore();
 
-    await open("/m/planning/categories/1/edit", {}, { approve: null });
+    await open("/m/planning/categories/1/edit", {}, { approve: [] });
     assert.equal(nameInput(), null);
     await view.unmount();
     api.restore();
 
-    await open("/m/planning/categories/1/archive", {}, { approve: null });
+    await open("/m/planning/categories/1/archive", {}, { approve: [] });
     if (!q("[data-sm-step='review']")) await click(action("review"));
     assert.equal(action("send").disabled, true);
     assert.ok(q("[data-sm-note='write-closed'][data-sm-write='category.archive']"));

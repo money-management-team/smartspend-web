@@ -1,6 +1,6 @@
 # Approval: goal.contribution            (registry: POST /savings-goals/{id}/contributions, moves true, key client, dedup key-atomic, tier 4)
 
-**Status: OWNER-APPROVED WITH CONDITIONS (2026-11-30). NOT ACTIVATED.** The write is still closed (`APPROVED = Object.freeze([])`); its register row stays "Not approved" until the separate activation commit. Proposed for the first Mobile release.
+**Status: OWNER-APPROVED WITH CONDITIONS (2026-11-30). ACTIVATED IN SOURCE** (listed in `APPROVED`, register row "Approved"). It reaches users only with the manual Mobile release, after the hosting check below. Proposed for the first Mobile release.
 
 ## Identity
 - Backend code the evidence was gathered on: local checkout of `fix/financial-idempotency-p0` @ `fee7272`; `app`, `config`, `routes`, `database` and `bootstrap` are byte-identical to production `a82197f` (`git diff fee7272 a82197f` empty for those paths, checked 2026-11-27).
@@ -33,15 +33,15 @@
 Owner-only review for this release (independent reviewer waived, [register](../WRITE-APPROVAL-REGISTER.md) section 6, 2026-11-30). Tick each line only if it is true on the day of signing:
 - [x] I have read the evidence above for this write and accept it in place of hosted staging ([local-evidence-exception.md](local-evidence-exception.md)).
 - [x] I accept the database difference (rule 4): the evidence was gathered on MySQL 8.4.13; production runs MariaDB 11.8.9, covered by the backend compatibility run (268 / 268 PASS, owner-reported 2026-11-30).
-- [ ] Production still runs backend `a82197f` with the P0 code unchanged. **PENDING:** owner-reported; not yet verified from deployment evidence (the deploy run or the server's deployed revision). Must be verified before activation.
+- [x] Production still runs backend `a82197f` with the P0 code unchanged. Owner-confirmed through GitHub Actions: latest successful backend production deployment `a82197f` (2026-11-30); the run was not opened by the recording session.
 - [x] I accept the HTTP 408 and tier 2 decisions of 2026-11-27 as they apply to this write (unchanged).
 - [x] Devices: Android installed-PWA checks owner-reported PASS; real iPhone testing postponed until after launch and the residual iOS risk accepted (owner decision 2026-11-30).
 - [x] Ledger and balances will be monitored for the first week after this write is opened.
 - Owner decision: **APPROVED WITH CONDITIONS** by the project's sole owner, 2026-11-30; given in ChatGPT and relayed by the owner to the Claude Code session that recorded it (no signed copy is held in the repository).
 
 ## Decision
-- [ ] Approved   [x] Approved with conditions (list)   [ ] Rejected   — owner, 2026-11-30. Conditions: (1) production backend `a82197f` with the P0 code unchanged is verified from deployment evidence before activation (**PENDING**); (2) after the first deploy with `public/.htaccess`, `/`, `/m/` and `/smartspend-mobile-sw.js` return `Cache-Control: no-cache` (**PENDING**); (3) ledger and balances are monitored for the first week after activation.
+- [ ] Approved   [x] Approved with conditions (list)   [ ] Rejected   — owner, 2026-11-30. Conditions: (1) production backend `a82197f` with the P0 code unchanged (**met**: owner-confirmed through GitHub Actions, 2026-11-30); (2) after the first deploy with `public/.htaccess`, `/`, `/m/` and `/smartspend-mobile-sw.js` return `Cache-Control: no-cache` (**PENDING**; must pass before the manual Mobile release run); (3) ledger and balances are monitored for the first week after activation.
 - Approver: the project's sole owner, 2026-11-30; given in ChatGPT and relayed by the owner to the Claude Code session that recorded it (no signed copy is held in the repository).            Reviewer, not the tester: **Waived** (owner decision 2026-11-30, [register](../WRITE-APPROVAL-REGISTER.md) section 6; owner signature required)
 - Tester: Claude Code session for the project owner, 2026-11-27 (local runs described above).
-- The exact change that will open it: a separate reviewed commit adding the operation to `APPROVED` in `src/mobile/data/writeGate.js`, updating the register row and the guard tests (register section 5). **Not made.**
+- The exact change that will open it: a separate reviewed commit adding the operation to `APPROVED` in `src/mobile/data/writeGate.js`, updating the register row and the guard tests (register section 5). Made: the commit that adds this write to `APPROVED` (2026-11-30; `git log -- src/mobile/data/writeGate.js`).
 - Re-review required when: the production backend commit, database engine or version differs from the one recorded; the write's classification or payload changes; the hosting or browser support changes.

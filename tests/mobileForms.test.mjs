@@ -9,9 +9,10 @@ import { account, envelope, failure, installFakeApi, tx } from "./helpers/mobile
 import { TOKEN_A, TOKEN_B, USER_A, USER_B, dom, goBack, location, mountMobile, otherTabWrote, q, qa, resetEnvironment, settle, storeSession } from "./helpers/mobileHarness.mjs";
 import { debt, payment, transfer } from "./helpers/moreFixture.mjs";
 import { budget, goal, paginator, rule } from "./helpers/planningFixture.mjs";
+import { LAUNCH_WRITES } from "./helpers/launchWrites.mjs";
 
 const { ACCOUNT_CURRENCIES } = await import("../src/features/Dashboards/User/Accounts/accountHelpers.js");
-const { MOBILE_WRITES, isWriteOpen } = await import("../src/mobile/data/writeGate.js");
+const { MOBILE_WRITES, isWriteOpen, setWriteApprovalsForTests } = await import("../src/mobile/data/writeGate.js");
 const { amountError, compareAmounts, dateError, integerError, normalizeAmount, textError } = await import("../src/mobile/forms/validation.js");
 const { DRAFT_ONLY_OPERATIONS, FORM_CURRENCIES, NEW_ENTRY_ORDER, WORKFLOWS, changedFields, validateWorkflow } = await import("../src/mobile/forms/workflows.js");
 const { RECORD_ACTIONS, actionPath, workflowAt } = await import("../src/mobile/forms/actionRoutes.js");
@@ -112,10 +113,10 @@ describe("no form can send", () => {
     assert.deepEqual(reads.sort(), ["isAccountId", "sessionWorkspace"]);
   });
 
-  it("every write a form stands for is registered, has a send path and a payload, and is closed in the gate", () => {
+  it("every write a form stands for is registered, has a send path and a payload, and only the launch writes are open", () => {
     assert.equal(DRAFT_ONLY_OPERATIONS.length, Object.keys(WORKFLOWS).length);
     for (const operation of DRAFT_ONLY_OPERATIONS) {
-      assert.equal(isWriteOpen(operation), false, operation);
+      assert.equal(isWriteOpen(operation), LAUNCH_WRITES.includes(operation), operation);
       assert.equal(Object.hasOwn(MOBILE_WRITES, operation), true, operation);
       assert.ok(SENDABLE_OPERATIONS.includes(operation), operation);
     }
@@ -195,7 +196,10 @@ afterEach(async () => {
   api = null;
 });
 
-describe("a new expense", () => {
+describe("a new expense, with every write closed (the rollback state)", () => {
+  beforeEach(() => setWriteApprovalsForTests([]));
+  afterEach(() => setWriteApprovalsForTests(null));
+
   it("has one heading (the bar's), one way out, and its note beside the action it explains", async () => {
     await open("/m/add/expense");
     assert.equal(q(".sm-bar-title").textContent, "Add an expense");

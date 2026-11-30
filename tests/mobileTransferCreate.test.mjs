@@ -6,6 +6,7 @@ import { after, afterEach, beforeEach, describe, it } from "node:test";
 import { change, click, submit } from "./helpers/dom.mjs";
 import { FORM_WRITES, account, envelope, installFakeApi } from "./helpers/mobileApi.mjs";
 import { TOKEN_A, USER_A, dom, mountMobile, q, qa, resetEnvironment, settle, storeSession, window } from "./helpers/mobileHarness.mjs";
+import { APPROVED_LINE } from "./helpers/launchWrites.mjs";
 
 const gate = await import("../src/mobile/data/writeGate.js");
 const { sendWorkflowWrite } = await import("../src/mobile/data/writeApi.js");
@@ -155,15 +156,16 @@ afterEach(async () => {
 });
 
 describe("the registration", () => {
-  it("is a money write with a client key, key-atomic, and closed by default", () => {
+  it("is a money write with a client key, key-atomic, and open as a launch write", () => {
     assert.deepEqual({ ...gate.MOBILE_WRITES[OPERATION] }, { endpoint: "POST /transfers", moves: true, key: "client", serverDedup: "key-atomic" });
-    assert.equal(gate.isWriteOpen(OPERATION), false);
-    assert.match(readFileSync(new URL("../src/mobile/data/writeGate.js", import.meta.url), "utf8"), /const APPROVED = Object\.freeze\(\[\]\);/);
+    assert.equal(gate.isWriteOpen(OPERATION), true);
+    assert.ok(String(readFileSync(new URL("../src/mobile/data/writeGate.js", import.meta.url), "utf8")).includes(APPROVED_LINE));
   });
 
   it("the sender refuses without a request while closed, and refuses without a key when open", () => {
     api = installFakeApi(() => ({ body: envelope({}) }), { allowWrites: [FORM_WRITES.transfer] });
     const write = { operation: OPERATION, input: { from_account_id: 1, to_account_id: 2, amount: "1.0000" } };
+    gate.setWriteApprovalsForTests([]); // the rollback state: every write closed
     assert.throws(() => sendWorkflowWrite(write, "mobile-transfer-create-12345678"), (error) => error.name === "WriteClosedError");
     gate.setWriteApprovalsForTests([OPERATION]);
     assert.throws(() => sendWorkflowWrite(write), /needs an Idempotency-Key/);
@@ -171,9 +173,9 @@ describe("the registration", () => {
   });
 });
 
-describe("a new transfer, gate closed (the product)", () => {
+describe("a new transfer, gate closed (the rollback state: every write closed by the test switch)", () => {
   it("can be filled in and reviewed, but Confirm is disabled and nothing is sent", async () => {
-    await openTransfer({}, { approve: null });
+    await openTransfer({}, { approve: [] });
     await fill();
     assert.ok(q("[data-sm-step='review']"));
     assert.equal(action("send").disabled, true);

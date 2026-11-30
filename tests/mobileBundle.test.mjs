@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, before, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
+import { LAUNCH_WRITES } from "./helpers/launchWrites.mjs";
 
 /*
  * Real production builds, written to temporary folders (never to dist/), with
@@ -209,7 +210,7 @@ describe("a production build with Mobile on (local testing mode)", () => {
 });
 
 describe("test-only helpers in the Mobile bundle", () => {
-  it("a Mobile build carries no test switch: the write gate reads only its frozen, empty APPROVED list", () => {
+  it("a Mobile build carries no test switch: the write gate reads only its frozen APPROVED list (the nine launch writes)", () => {
     const js = assets(on).filter((file) => file.endsWith(".js"));
     const all = js.map(text).join(" ");
     for (const needle of ["SMARTSPEND_TEST_ONLY", "setWriteApprovalsForTests", "setVoiceRecorderForTests", "resetPreferenceStoresForTests"]) assert.ok(!all.includes(needle), `found ${needle}`);
@@ -217,14 +218,17 @@ describe("test-only helpers in the Mobile bundle", () => {
     const gateChunks = js.filter((file) => text(file).includes("Mobile does not send"));
     assert.equal(gateChunks.length, 1, "the write gate is in one chunk");
     const gate = text(gateChunks[0]);
-    // `A=Object.freeze([]),N=Object.freeze(["next-open"]),ok=op=>!N.includes(WRITES[op].serverDedup),
+    // `A=Object.freeze([...]),N=Object.freeze(["next-open"]),ok=op=>!N.includes(WRITES[op].serverDedup),
     // isWriteOpen=op=>Object.hasOwn(WRITES,op)&&ok(op)&&A.includes(op)`: no mutable override is consulted,
     // and the never-approvable guard ships in the build.
     assert.match(
       gate,
-      /(\w+)=Object\.freeze\(\[\]\),(\w+)=Object\.freeze\(\[[`"']next-open[`"']\]\),(\w+)=\w+=>!\2\.includes\(\w+\[\w+\]\.serverDedup\),\w+=\w+=>Object\.hasOwn\(\w+,\w+\)&&\3\(\w+\)&&\1\.includes\(\w+\)/,
-      "isWriteOpen reads the frozen empty list and the never-approvable guard, and nothing else",
+      /(\w+)=Object\.freeze\(\[[^\]]*\]\),(\w+)=Object\.freeze\(\[[`"']next-open[`"']\]\),(\w+)=\w+=>!\2\.includes\(\w+\[\w+\]\.serverDedup\),\w+=\w+=>Object\.hasOwn\(\w+,\w+\)&&\3\(\w+\)&&\1\.includes\(\w+\)/,
+      "isWriteOpen reads the frozen APPROVED list and the never-approvable guard, and nothing else",
     );
+    // The frozen list holds exactly the nine owner-approved writes.
+    const list = gate.match(/(\w+)=Object\.freeze\(\[([^\]]*)\]\),\w+=Object\.freeze\(\[[`"']next-open/);
+    assert.deepEqual([...list[2].matchAll(/[`"']([^`"']+)[`"']/g)].map((match) => match[1]), [...LAUNCH_WRITES]);
   });
 });
 

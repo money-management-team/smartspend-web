@@ -1,6 +1,6 @@
 # Mobile — per-write approval register and template
 
-**Status (2026-11-30): no write is approved in source and none is open. `APPROVED` in `src/mobile/data/writeGate.js` is `Object.freeze([])`, and every one of the 53 registered writes is "Not approved" below. The owner has approved nine writes with conditions in their `approvals/<operation>.md` files (section 6, 2026-11-30); a row changes only in the activation commit of rule 5.** This file is the single place that records, per write, what must be true before it may be opened, and the form an approval takes. It is checked against the registry by `tests/mobileApprovalRegister.test.mjs`, which fails if a write is added to the registry without a row here, or if a row says anything other than "Not approved" while `APPROVED` is empty. **That test keeps the document honest. It is not evidence that any write is safe.**
+**Status (2026-11-30): nine writes are approved and open in source** (`APPROVED` in `src/mobile/data/writeGate.js`), each owner-approved with conditions in its `approvals/<operation>.md` (section 6). **The other 44 registered writes are "Not approved" and closed.** Mobile reaches users only through the approved manual release; automatic production deployments build Desktop only. This file is the single place that records, per write, what must be true before it may be opened, and the form an approval takes. It is checked against the registry by `tests/mobileApprovalRegister.test.mjs`, which fails if a write is added to the registry without a row here, or if a row says anything other than "Not approved" while `APPROVED` is empty. **That test keeps the document honest. It is not evidence that any write is safe.**
 
 Read with [STAGING-READINESS.md](STAGING-READINESS.md), [HTTP-408-EVIDENCE.md](HTTP-408-EVIDENCE.md), [AI-STAGING-TEST-PLAN.md](AI-STAGING-TEST-PLAN.md), [NOTIFICATION-PILOT.md](NOTIFICATION-PILOT.md) and [SECURITY-AND-FINANCIAL-GATES.md](SECURITY-AND-FINANCIAL-GATES.md).
 
@@ -92,15 +92,15 @@ Copy this block into `docs/mobile/approvals/<operation>.md` (create the folder w
 
 | Operation | Request | Moves money | Key | Server dedup | Status | Notes |
 |---|---|---|---|---|---|---|
-| `category.create` | `POST /categories` | false | none | `unique-index` | **Not approved** | No replay: a lost answer can only be recovered by reading the list; owners must accept that risk |
+| `category.create` | `POST /categories` | false | none | `unique-index` | **Approved** | Owner-approved with conditions 2026-11-30 ([approvals/category.create.md](approvals/category.create.md)); open in source. |
 | `category.update` | `PATCH /categories/{id}` | false | none | `unique-index` | **Not approved** | Registry keeps unique-index although a copy sets the same values; changing it is a reviewed change |
 | `category.archive` | `POST /categories/{id}/archive` | false | none | `once-only` | **Not approved** | No restore exists; the name stays taken |
 | `ai.conversationCreate` | `POST /ai/conversations` | false | none | `duplicates` | **Not approved** | No dedup: a copy is another empty conversation |
 | `ai.conversationDelete` | `DELETE /ai/conversations/{id}` | false | none | `once-only` | **Not approved** | A copy is a 404 |
 | `ai.dataDelete` | `DELETE /ai/data` | false | none | `same-result` | **Not approved** | Destructive; restore the snapshot afterwards; explicit acknowledgement in the UI |
-| `account.create` | `POST /accounts` | false | none | `unique-index` | **Not approved** | No replay (unique name only) |
+| `account.create` | `POST /accounts` | false | none | `unique-index` | **Approved** | Owner-approved with conditions 2026-11-30 ([approvals/account.create.md](approvals/account.create.md)); open in source. |
 | `account.archive` | `POST /accounts/{id}/archive` | false | none | `once-only` | **Not approved** | No restore exists; refused for a savings plan's funding account |
-| `budget.create` | `POST /budgets` | false | none | `unique-index` | **Not approved** | No replay (unique active key) |
+| `budget.create` | `POST /budgets` | false | none | `unique-index` | **Approved** | Owner-approved with conditions 2026-11-30 ([approvals/budget.create.md](approvals/budget.create.md)); open in source. |
 | `goal.plannedContribution` | `POST /savings-goals/{id}/planned-contributions` | false | none | `duplicates` | **Not approved** | A copy creates a second planned contribution |
 | `installment.postpone` | `POST /savings-goals/{id}/planned-contributions/{iid}/postpone` | false | client | `once-only` | **Not approved** | Smart Savings (flag-gated; sent from `data/writePlanApi.js` only). Names the plan and lock versions it was reviewed against, checked under row locks; an applied postpone bumps `lock_version`, so a copy is a coded 409 version conflict. On develop a 500 or an uncoded 409 can answer a postpone that happened: an unknown outcome, never resent. Needs the owners' decision on that lost-answer case, plus staging evidence |
 | `installment.skip` | `POST /savings-goals/{id}/planned-contributions/{iid}/skip` | false | client | `once-only` | **Not approved** | Smart Savings (flag-gated; `data/writePlanApi.js` only). Postpone's shape and checks: the reviewed plan and lock versions, under row locks; an applied skip leaves the installment no longer open, so a copy is a coded 409. Can't be undone. On develop a 500 or an uncoded 409 can answer a skip that happened: an unknown outcome, never resent. Needs the owners' decision on that lost-answer case, plus staging evidence |
@@ -127,14 +127,14 @@ Copy this block into `docs/mobile/approvals/<operation>.md` (create the folder w
 
 | Operation | Request | Moves money | Key | Server dedup | Status | Notes |
 |---|---|---|---|---|---|---|
-| `transaction.expense` | `POST /transactions/expense` | true | client | `key-atomic` | **Not approved** | Money. Key completed with the posting on production backend a82197f (P0 fix deployed); needs the tier 4 staging money cases |
-| `transaction.income` | `POST /transactions/income` | true | client | `key-atomic` | **Not approved** | Money. As expense |
-| `goal.create` | `POST /savings-goals` | false | client | `key-atomic` | **Not approved** | No money; key completed atomically on a82197f. A retry after the key's 24 h expiry may create a second goal |
+| `transaction.expense` | `POST /transactions/expense` | true | client | `key-atomic` | **Approved** | Owner-approved with conditions 2026-11-30 ([approvals/transaction.expense.md](approvals/transaction.expense.md)); open in source. |
+| `transaction.income` | `POST /transactions/income` | true | client | `key-atomic` | **Approved** | Owner-approved with conditions 2026-11-30 ([approvals/transaction.income.md](approvals/transaction.income.md)); open in source. |
+| `goal.create` | `POST /savings-goals` | false | client | `key-atomic` | **Approved** | Owner-approved with conditions 2026-11-30 ([approvals/goal.create.md](approvals/goal.create.md)); open in source. |
 | `transaction.reverse` | `POST /transactions/{id}/reverse` | true | none | `once-only` | **Not approved** | Money. A lost answer cannot be told from 'already reversed' |
-| `transfer.create` | `POST /transfers` | true | client | `key-atomic` | **Not approved** | Money. Atomic on develop; the expiry gap is fixed only on the unmerged branch |
+| `transfer.create` | `POST /transfers` | true | client | `key-atomic` | **Approved** | Owner-approved with conditions 2026-11-30 ([approvals/transfer.create.md](approvals/transfer.create.md)); open in source. |
 | `transfer.reverse` | `POST /transfers/{id}/reverse` | true | none | `once-only` | **Not approved** | Money. As above |
-| `goal.contribution` | `POST /savings-goals/{id}/contributions` | true | client | `key-atomic` | **Not approved** | Money. Through the transfer action |
-| `goal.withdrawal` | `POST /savings-goals/{id}/withdrawals` | true | client | `key-atomic` | **Not approved** | Money. Through the transfer action |
+| `goal.contribution` | `POST /savings-goals/{id}/contributions` | true | client | `key-atomic` | **Approved** | Owner-approved with conditions 2026-11-30 ([approvals/goal.contribution.md](approvals/goal.contribution.md)); open in source. |
+| `goal.withdrawal` | `POST /savings-goals/{id}/withdrawals` | true | client | `key-atomic` | **Approved** | Owner-approved with conditions 2026-11-30 ([approvals/goal.withdrawal.md](approvals/goal.withdrawal.md)); open in source. |
 | `debt.paymentReverse` | `POST /debt-payments/{id}/reverse` | true | none | `once-only` | **Not approved** | Money. As above |
 | `receipt.confirm` | `POST /ai/expense-captures/{id}/confirm` | true | client | `key-atomic` | **Not approved** | Money. Posts an expense from a reviewed receipt |
 | `voice.confirm` | `POST /ai/voice-expense-captures/{id}/confirm` | true | client | `key-atomic` | **Not approved** | Money. Posts an expense from a reviewed recording |
@@ -236,15 +236,15 @@ The project's sole owner explicitly approved each of the nine writes below, one 
 
 | Write | Tier | Owner decision | Activated |
 |---|---|---|---|
-| `transaction.expense` | 4 | Approved with conditions | no |
-| `transaction.income` | 4 | Approved with conditions | no |
-| `transfer.create` | 4 | Approved with conditions | no |
-| `goal.create` | 4 | Approved with conditions | no |
-| `goal.contribution` | 4 | Approved with conditions | no |
-| `goal.withdrawal` | 4 | Approved with conditions | no |
-| `account.create` | 2 | Approved with conditions | no |
-| `budget.create` | 2 | Approved with conditions | no |
-| `category.create` | 2 | Approved with conditions | no |
+| `transaction.expense` | 4 | Approved with conditions | yes (in source) |
+| `transaction.income` | 4 | Approved with conditions | yes (in source) |
+| `transfer.create` | 4 | Approved with conditions | yes (in source) |
+| `goal.create` | 4 | Approved with conditions | yes (in source) |
+| `goal.contribution` | 4 | Approved with conditions | yes (in source) |
+| `goal.withdrawal` | 4 | Approved with conditions | yes (in source) |
+| `account.create` | 2 | Approved with conditions | yes (in source) |
+| `budget.create` | 2 | Approved with conditions | yes (in source) |
+| `category.create` | 2 | Approved with conditions | yes (in source) |
 
 - **Excluded:** the other 44 registered writes, `account.update` and `budget.update` included. Their rows and the rows above stay "Not approved" in section 3 until the activation commit.
 - **Production condition status:**
@@ -259,3 +259,10 @@ The project's sole owner explicitly approved each of the nine writes below, one 
 | First-week ledger / balance monitoring | After activation |
 
 - **Activation (not done):** one reviewed commit per write, or one commit naming each write, that adds it to `APPROVED`, changes its row to the approved status and updates the guard tests (rule 5), made only after the two PENDING conditions above are closed.
+
+### 2026-11-30 (activation): the nine writes opened in source
+
+- **Backend condition:** the owner confirmed through GitHub Actions that the latest successful backend production deployment is `a82197f` (2026-11-30). Recorded as **owner-confirmed deployment evidence**; the recording session could not open the run itself (no GitHub credentials on that workstation). Consistent with the last fetched `origin/develop` tip (`a82197f`), which the backend deploy workflow publishes.
+- **Activation:** `APPROVED` lists exactly the nine writes of the table above; their section 3 rows read **Approved**. `tests/helpers/launchWrites.mjs` holds the same list, and the gate, register and bundle tests pin the shipped line to it. The other 44 writes stay closed, including `account.update` and `budget.update`.
+- **Still open before users can reach them:** the hosting check (`Cache-Control: no-cache` on `/`, `/m/`, `/smartspend-mobile-sw.js`) is **PENDING**. It can only run after the first deploy that contains `public/.htaccess` (a Desktop-only deploy), and it must pass **before** the manual Mobile release run. First-week ledger / balance monitoring starts with that run.
+- **No effect without the release:** every automatic production deployment pins `VITE_MOBILE_ENABLED` off, so a merge ships Desktop only, with no Mobile code and so no write, until the manual run with `mobile_release` and the recorded approval variables.

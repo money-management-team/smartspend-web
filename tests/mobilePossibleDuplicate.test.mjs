@@ -5,6 +5,7 @@ import { after, afterEach, beforeEach, describe, it } from "node:test";
 import { change, click, submit } from "./helpers/dom.mjs";
 import { FORM_WRITES, account, envelope, installFakeApi } from "./helpers/mobileApi.mjs";
 import { TOKEN_A, USER_A, dom, mountMobile, q, resetEnvironment, settle, storeSession } from "./helpers/mobileHarness.mjs";
+import { LAUNCH_WRITES } from "./helpers/launchWrites.mjs";
 
 const gate = await import("../src/mobile/data/writeGate.js");
 
@@ -151,10 +152,10 @@ describe("Mobile: the possible-duplicate step (write opened for the test only)",
  * gate exactly as the product ships it, including for the three creates
  * possible-duplicate handling has no bearing on at all.
  */
-describe("Mobile write gate: this feature opens nothing", () => {
-  it("transaction.expense, transaction.income and transaction.correct stay closed by default", () => {
+describe("Mobile write gate: this feature opens nothing of its own", () => {
+  it("transaction.expense and transaction.income are open only as launch writes; transaction.correct stays closed", () => {
     for (const operation of ["transaction.expense", "transaction.income", "transaction.correct"]) {
-      assert.equal(gate.isWriteOpen(operation), false, operation);
+      assert.equal(gate.isWriteOpen(operation), LAUNCH_WRITES.includes(operation), operation);
     }
   });
 });

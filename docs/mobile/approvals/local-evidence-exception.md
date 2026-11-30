@@ -1,6 +1,6 @@
 # Owner decision draft: local isolated evidence in place of staging
 
-**Status: CONDITIONALLY ACCEPTED by the project owner on 2026-11-27 ("موافق على الاعتماد المشروط"), for this release only. No write is open (`APPROVED = Object.freeze([])`). The owner approved the nine writes of section 4 with conditions on 2026-11-30 (each file and register section 6); activation is still PENDING.** Recorded in [WRITE-APPROVAL-REGISTER.md](../WRITE-APPROVAL-REGISTER.md) section 6. It does not change any rule in [WRITE-APPROVAL-REGISTER.md](../WRITE-APPROVAL-REGISTER.md); if accepted, the register is amended in the same reviewed commit that records the decision.
+**Status: CONDITIONALLY ACCEPTED by the project owner on 2026-11-27 ("موافق على الاعتماد المشروط"), for this release only. The owner approved the nine writes of section 4 with conditions on 2026-11-30, and they are open in source (`APPROVED`; register section 6). They reach users only with the manual Mobile release.** Recorded in [WRITE-APPROVAL-REGISTER.md](../WRITE-APPROVAL-REGISTER.md) section 6. It does not change any rule in [WRITE-APPROVAL-REGISTER.md](../WRITE-APPROVAL-REGISTER.md); if accepted, the register is amended in the same reviewed commit that records the decision.
 
 ## 1. The exception asked for
 

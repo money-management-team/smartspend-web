@@ -255,7 +255,14 @@ export const MOBILE_WRITES = Object.freeze({
   "notifications.preferences": write("PATCH /notifications/preferences", false, "none", "same-result"),
 });
 
-const APPROVED = Object.freeze([]);
+/*
+ * The writes Mobile may send. Each one is approved by the owner (2026-11-30) in its own
+ * docs/mobile/approvals/<operation>.md, with conditions, and recorded in
+ * docs/mobile/WRITE-APPROVAL-REGISTER.md section 6. Every other registered write stays closed.
+ * Mobile itself ships only through the approved manual release (VITE_MOBILE_ENABLED is pinned
+ * off in automatic production deployments), so this list has no effect in a Desktop-only build.
+ */
+const APPROVED = Object.freeze(["transaction.expense", "transaction.income", "transfer.create", "goal.create", "goal.contribution", "goal.withdrawal", "account.create", "budget.create", "category.create"]);
 
 /*
  * Test-only override. `import.meta.env.MODE` is a literal in every Vite build ("production",

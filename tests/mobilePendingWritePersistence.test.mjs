@@ -5,6 +5,7 @@ import { after, afterEach, beforeEach, describe, it } from "node:test";
 import { change, click, submit } from "./helpers/dom.mjs";
 import { FORM_WRITES, account, envelope, installFakeApi } from "./helpers/mobileApi.mjs";
 import { TOKEN_A, USER_A, dom, mountMobile, q, resetEnvironment, settle, storeSession, window } from "./helpers/mobileHarness.mjs";
+import { APPROVED_LINE } from "./helpers/launchWrites.mjs";
 
 const pendingWriteStorage = await import("../src/mobile/data/pendingWriteStorage.js");
 const { clearPendingWrite, clearPendingWritesForUser, hashFingerprint, readPendingWrite, writePendingWrite } = pendingWriteStorage;
@@ -267,6 +268,6 @@ describe("Mobile write gate: Phase 6D opens nothing", () => {
 
   it("the shipped APPROVED list is still empty (source audit)", () => {
     const source = readFileSync(new URL("../src/mobile/data/writeGate.js", import.meta.url), "utf8");
-    assert.match(source, /const APPROVED = Object\.freeze\(\[\]\);/);
+    assert.ok(String(source).includes(APPROVED_LINE));
   });
 });
