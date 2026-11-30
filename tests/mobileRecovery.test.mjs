@@ -5,6 +5,7 @@ import { after, afterEach, beforeEach, describe, it } from "node:test";
 import { change, click, submit } from "./helpers/dom.mjs";
 import { FORM_WRITES, envelope, installFakeApi } from "./helpers/mobileApi.mjs";
 import { TOKEN_A, USER_A, dom, location, mountMobile, q, qa, resetEnvironment, settle, storeSession, window } from "./helpers/mobileHarness.mjs";
+import { APPROVED_LINE } from "./helpers/launchWrites.mjs";
 
 const gate = await import("../src/mobile/data/writeGate.js");
 const writeApi = await import("../src/mobile/data/writeApi.js");
@@ -158,7 +159,7 @@ describe("the three recovery writes are registered, classified from the backend'
 
   it("closed by default, APPROVED still empty, and a build cannot be configured to open them", () => {
     for (const operation of OPERATIONS) assert.equal(gate.isWriteOpen(operation), false, operation);
-    assert.match(readFileSync(new URL("../src/mobile/data/writeGate.js", import.meta.url), "utf8"), /const APPROVED = Object\.freeze\(\[\]\);/);
+    assert.ok(String(readFileSync(new URL("../src/mobile/data/writeGate.js", import.meta.url), "utf8")).includes(APPROVED_LINE));
     assert.equal(Object.values(gate.MOBILE_WRITES).filter((write) => write.moves === false && /\/auth\//.test(write.endpoint)).length, 3);
   });
 

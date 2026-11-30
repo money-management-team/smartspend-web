@@ -6,6 +6,7 @@ import { after, afterEach, beforeEach, describe, it } from "node:test";
 import { change, click, submit } from "./helpers/dom.mjs";
 import { FORM_WRITES, account, envelope, installFakeApi } from "./helpers/mobileApi.mjs";
 import { TOKEN_A, USER_A, dom, mountMobile, q, qa, resetEnvironment, settle, storeSession, window } from "./helpers/mobileHarness.mjs";
+import { APPROVED_LINE } from "./helpers/launchWrites.mjs";
 
 const gate = await import("../src/mobile/data/writeGate.js");
 const { sendWorkflowWrite } = await import("../src/mobile/data/writeApi.js");
@@ -274,7 +275,7 @@ describe("the registration", () => {
     assert.deepEqual({ ...gate.MOBILE_WRITES["transaction.reverse"] }, { endpoint: "POST /transactions/{id}/reverse", moves: true, key: "none", serverDedup: "once-only" });
     assert.equal(gate.isWriteOpen("transaction.correct"), false);
     assert.equal(gate.isWriteOpen("transaction.reverse"), false);
-    assert.match(readFileSync(new URL("../src/mobile/data/writeGate.js", import.meta.url), "utf8"), /const APPROVED = Object\.freeze\(\[\]\);/);
+    assert.ok(String(readFileSync(new URL("../src/mobile/data/writeGate.js", import.meta.url), "utf8")).includes(APPROVED_LINE));
   });
 
   it("the sender refuses without a request while closed; correct also refuses without a key when open", () => {

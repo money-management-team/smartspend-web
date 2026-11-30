@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { PWA_BUILD, activateWaiting, hasController, releaseHead, syncPwa, watchController } from "./worker.js";
+import { activateWaiting, hasController, syncPwa, watchController } from "./worker.js";
 
 /*
  * The PWA state the Mobile shell shows: whether the device is offline, whether an
@@ -56,10 +56,11 @@ export function usePwa() {
       unwatch = watchController(onControllerChange);
     });
 
+    // The head metadata belongs to MobileApp (every /m page, sign-in included), so signing
+    // out of the shell does not take the manifest away.
     return () => {
       alive = false;
       unwatch();
-      if (PWA_BUILD) releaseHead();
     };
   }, []);
 

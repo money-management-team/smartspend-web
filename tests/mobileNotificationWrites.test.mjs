@@ -6,6 +6,7 @@ import { FORM_WRITES, envelope, failure, installFakeApi } from "./helpers/mobile
 import { TOKEN_A, USER_A, dom, mountMobile, q, qa, resetEnvironment, settle, storeSession } from "./helpers/mobileHarness.mjs";
 import { moreBackend, notification } from "./helpers/moreFixture.mjs";
 import { click } from "./helpers/dom.mjs";
+import { APPROVED_LINE } from "./helpers/launchWrites.mjs";
 
 const gate = await import("../src/mobile/data/writeGate.js");
 const writeApi = await import("../src/mobile/data/writeApi.js");
@@ -89,7 +90,7 @@ describe("the registration", () => {
 
   it("ships APPROVED empty", () => {
     const source = readFileSync(new URL("../src/mobile/data/writeGate.js", import.meta.url), "utf8");
-    assert.match(source, /const APPROVED = Object\.freeze\(\[\]\);/);
+    assert.ok(String(source).includes(APPROVED_LINE));
   });
 
   it("the senders refuse before any request exists while the gate is closed", () => {

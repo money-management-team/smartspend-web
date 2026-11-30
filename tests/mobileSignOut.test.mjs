@@ -7,6 +7,7 @@ import { act } from "react";
 import { change, click, submit } from "./helpers/dom.mjs";
 import { account, envelope, healthyBackend } from "./helpers/mobileApi.mjs";
 import { TOKEN_A, TOKEN_B, USER_A, USER_B, dom, i18n, location, mountMobile, q, qa, resetEnvironment, settle, storeSession } from "./helpers/mobileHarness.mjs";
+import { LAUNCH_WRITES } from "./helpers/launchWrites.mjs";
 
 const { rememberScroll, recallScroll } = await import("../src/mobile/activity/scrollMemory.js");
 const { MOBILE_WRITES, isWriteOpen } = await import("../src/mobile/data/writeGate.js");
@@ -118,8 +119,8 @@ describe("the Sign out action", () => {
     assert.equal(qa("[data-sm-action='sign-out']").length, 1);
   });
 
-  it("does not go through the financial write gate, and the gate stays closed", () => {
-    assert.equal(Object.keys(MOBILE_WRITES).some((operation) => isWriteOpen(operation)), false, "no operation is open");
+  it("does not go through the financial write gate, and the gate stays as shipped", () => {
+    assert.deepEqual(Object.keys(MOBILE_WRITES).filter((operation) => isWriteOpen(operation)).sort(), [...LAUNCH_WRITES].sort(), "only the launch writes are open");
     assert.equal(Object.hasOwn(MOBILE_WRITES, "auth.logout"), false, "and signing out is not one of the gated operations");
     const source = readFileSync(new URL("../src/mobile/auth/useSignOut.js", import.meta.url), "utf8");
     assert.doesNotMatch(source, /writeGate|assertWriteOpen|isWriteOpen|authApi|apiRequest|apiClient|fetch\(/, "it reuses the provider's logout and builds no request of its own");

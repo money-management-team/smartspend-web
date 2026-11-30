@@ -6,6 +6,7 @@ import { after, afterEach, beforeEach, describe, it } from "node:test";
 import { change, click, submit } from "./helpers/dom.mjs";
 import { FORM_WRITES, account, envelope, installFakeApi } from "./helpers/mobileApi.mjs";
 import { TOKEN_A, USER_A, dom, mountMobile, q, qa, resetEnvironment, settle, storeSession, window } from "./helpers/mobileHarness.mjs";
+import { APPROVED_LINE, LAUNCH_WRITES } from "./helpers/launchWrites.mjs";
 
 const gate = await import("../src/mobile/data/writeGate.js");
 const { sendWorkflowWrite } = await import("../src/mobile/data/writeApi.js");
@@ -187,12 +188,12 @@ afterEach(async () => {
 });
 
 describe("the registration", () => {
-  it("create has no replay (unique-index), update is same-result, archive is once-only; none moves money; all closed", () => {
+  it("create has no replay (unique-index), update is same-result, archive is once-only; none moves money; only create is open (a launch write)", () => {
     assert.deepEqual({ ...gate.MOBILE_WRITES["account.create"] }, { endpoint: "POST /accounts", moves: false, key: "none", serverDedup: "unique-index" });
     assert.deepEqual({ ...gate.MOBILE_WRITES["account.update"] }, { endpoint: "PATCH /accounts/{id}", moves: false, key: "none", serverDedup: "same-result" });
     assert.deepEqual({ ...gate.MOBILE_WRITES["account.archive"] }, { endpoint: "POST /accounts/{id}/archive", moves: false, key: "none", serverDedup: "once-only" });
-    for (const operation of Object.values(OPS)) assert.equal(gate.isWriteOpen(operation), false);
-    assert.match(readFileSync(new URL("../src/mobile/data/writeGate.js", import.meta.url), "utf8"), /const APPROVED = Object\.freeze\(\[\]\);/);
+    for (const operation of Object.values(OPS)) assert.equal(gate.isWriteOpen(operation), LAUNCH_WRITES.includes(operation), operation);
+    assert.ok(String(readFileSync(new URL("../src/mobile/data/writeGate.js", import.meta.url), "utf8")).includes(APPROVED_LINE));
   });
 
   it("there is no restore and no default-account operation, because the backend has none", () => {
@@ -202,6 +203,7 @@ describe("the registration", () => {
 
   it("the sender refuses without a request while closed", () => {
     api = installFakeApi(() => ({ body: envelope({}) }), { allowWrites: [FORM_WRITES.accountCreate, FORM_WRITES.accountUpdate, FORM_WRITES.accountArchive] });
+    gate.setWriteApprovalsForTests([]); // the rollback state: every write closed
     assert.throws(() => sendWorkflowWrite({ operation: OPS.create, ids: {}, input: { workspace_id: 1, name: "x" } }), (error) => error.name === "WriteClosedError");
     assert.throws(() => sendWorkflowWrite({ operation: OPS.update, ids: { accountId: "1" }, input: { name: "x" } }), (error) => error.name === "WriteClosedError");
     assert.throws(() => sendWorkflowWrite({ operation: OPS.archive, ids: { accountId: "1" }, input: {} }), (error) => error.name === "WriteClosedError");
@@ -209,9 +211,9 @@ describe("the registration", () => {
   });
 });
 
-describe("gate closed (the product)", () => {
+describe("gate closed (the rollback state: every write closed by the test switch)", () => {
   it("create, edit and archive can be filled in and reviewed, but Confirm is disabled and nothing is sent", async () => {
-    await open("/m/add/account", "create", {}, { approve: null });
+    await open("/m/add/account", "create", {}, { approve: [] });
     await fillCreate();
     assert.ok(q("[data-sm-step='review']"));
     assert.equal(action("send").disabled, true);
@@ -220,7 +222,7 @@ describe("gate closed (the product)", () => {
     await view.unmount();
     api.restore();
 
-    await open("/m/accounts/1/edit", "update", {}, { approve: null });
+    await open("/m/accounts/1/edit", "update", {}, { approve: [] });
     await change(field("name"), "Pocket");
     await submit(q("form.sm-draft-form"));
     assert.equal(action("send").disabled, true);
@@ -228,7 +230,7 @@ describe("gate closed (the product)", () => {
     await view.unmount();
     api.restore();
 
-    await open("/m/accounts/2/archive", "archive", {}, { approve: null });
+    await open("/m/accounts/2/archive", "archive", {}, { approve: [] });
     await submit(q("form.sm-draft-form")); // no fields: the review comes from the button
     if (!q("[data-sm-step='review']")) await click(action("review"));
     assert.equal(action("send").disabled, true);

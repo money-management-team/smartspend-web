@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
+import { APPROVED_LINE, LAUNCH_WRITES } from "./helpers/launchWrites.mjs";
 
 const gate = await import("../src/mobile/data/writeGate.js");
 
 /*
- * docs/mobile/WRITE-APPROVAL-REGISTER.md keeps one row per registered write and says none is approved. This test keeps that file in step with
+ * docs/mobile/WRITE-APPROVAL-REGISTER.md keeps one row per registered write and says which are approved (the nine launch writes). This test keeps that file in step with
  * data/writeGate.js: a write added to (or reclassified in) the registry without its row fails here. It checks the document, not the safety of
  * any write: nothing in this file, and no passing test, approves anything.
  */
@@ -26,12 +27,24 @@ const tierOf = (operation) => {
 };
 
 describe("the approval register", () => {
-  it("while APPROVED is empty, no write is approved, and the register says so", () => {
-    assert.match(gateSource, /const APPROVED = Object\.freeze\(\[\]\);/);
-    for (const operation of Object.keys(gate.MOBILE_WRITES)) assert.equal(gate.isWriteOpen(operation), false, operation);
-    assert.match(register, /no write is approved/i);
+  it("APPROVED opens exactly the nine owner-approved writes, and the register says so row by row", () => {
+    assert.ok(String(gateSource).includes(APPROVED_LINE), "the shipped APPROVED line is the launch list");
+    for (const operation of Object.keys(gate.MOBILE_WRITES)) assert.equal(gate.isWriteOpen(operation), LAUNCH_WRITES.includes(operation), operation);
+    assert.equal(Object.keys(gate.MOBILE_WRITES).length - LAUNCH_WRITES.length, 44, "the other 44 writes stay closed");
+    assert.match(register, /nine writes are approved and open in source/i);
     assert.ok(rows.length > 0);
-    for (const row of rows) assert.equal(row.status, "**Not approved**", row.operation);
+    for (const row of rows) assert.equal(row.status, LAUNCH_WRITES.includes(row.operation) ? "**Approved**" : "**Not approved**", row.operation);
+  });
+
+  it("every open write has its owner approval file, recorded as approved with conditions and activated", () => {
+    for (const operation of LAUNCH_WRITES) {
+      const path = `docs/mobile/approvals/${operation}.md`;
+      assert.ok(existsSync(new URL(`../${path}`, import.meta.url)), path);
+      const record = read(path);
+      assert.match(record, /APPROVED WITH CONDITIONS/, path);
+      assert.match(record, /\[x\] Approved with conditions/, path);
+      assert.match(record, /ACTIVATED IN SOURCE/, path);
+    }
   });
 
   it("has exactly one row per registered write, with the registry's own classification", () => {

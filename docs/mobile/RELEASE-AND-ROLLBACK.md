@@ -30,7 +30,7 @@ No write is approved and none is open (`APPROVED = Object.freeze([])`, 53 regist
 Mobile is **not ready for production**. Open items, by who can close them. None of them is a Frontend code defect, and none was changed by this documentation phase.
 
 **Backend (outside this repository; not verified here):**
-1. **Atomic idempotency completion (P0).** In `IdempotencyService::run()` the money is committed and the key is completed in a separate transaction. If completion fails, the client sees an error although the money moved, the key stays `processing` (a repeat gets 409), and a repeat after the 24-hour expiry can post the money again. It was reproduced on SQLite and MySQL (`SMARTSPEND-CURRENT-STATUS-AND-REMAINING-WORK.md` §8.1). It affects income, expense, correction, debt payment, import confirm and reverse and Smart Savings, and **Desktop in production too**, if production runs `fd87531`. A fix exists on the backend branch `fix/financial-idempotency-p0` (reviewed at `c18d4ea`, later `6b696d72`); it is **unmerged and undeployed**, and the production commit and database engine are unconfirmed. Until it is merged, deployed and confirmed, expense, income, correction and debt-payment writes (`key-fix-pending` in `WRITE-INTEGRATION.md`) must stay closed. Stuck-`processing` key recovery and the expiry policy are acknowledged by the backend team as open.
+1. **Atomic idempotency completion (P0): deployed.** The fix (`fix/financial-idempotency-p0`, merged as backend PR #6) runs in production at backend `a82197f` (2026-11-27), together with the named-occurrence recurring change (`f60bc09`). Expense, income and goal create are reclassified `key-atomic` from that source; the other writes the fix touched (correction, debt payment, debt and recurring create, Smart Savings confirm) keep `key-fix-pending` until their own source re-check. None is open: each still needs staging evidence and a signed approval.
 2. The other backend items in `WRITE-INTEGRATION.md` "Remaining backend API blockers" (creates with no duplicate protection, `skip-next`, password change, reversal 409 codes, import batches).
 
 **Environment and validation (no staging or device evidence exists):**
@@ -66,7 +66,11 @@ The production workflow decides Mobile in its "Resolve Mobile release" step, fai
 
 ### Hosting the release must have (outside this repository)
 
-The repository ships no server configuration (no `public/.htaccess`; the fallback lives on the host's `deploy.sh`/web server). Before the first Mobile run, confirm on the host:
+The repository ships one host file, `public/.htaccess` (since 2026-11-30), copied into every build so each release carries it: SPA fallback for every non-file path (directories included, so `/m/` reaches the app although a PWA build has a `dist/m/` folder), `Cache-Control: no-cache` on `index.html`, `smartspend-mobile-sw.js`, `sw.js` (retire) and `manifest.webmanifest`, and the JavaScript and `application/manifest+json` MIME types. Pinned by `tests/hostingRules.test.mjs`. Before it was added, production served `index.html` with no `Cache-Control` (checked 2026-11-30).
+
+**Hostinger action before the first deploy that contains it:** the production `deploy.sh` lives only on the host (`/home/u316277277/deploy/smartspend-web/deploy.sh`). Check that it publishes the release's own `.htaccess` (and does not overwrite it with a host copy); merge into `public/.htaccess` any rule a host `.htaccess` has today (HTTPS redirect, security headers), since the shipped file then replaces it. After each deploy purge the Hostinger CDN cache and check with `curl -I` that `/`, `/m/` and `/smartspend-mobile-sw.js` return `Cache-Control: no-cache`. (The staging workflow writes its own `dist/.htaccess` over this one; its `.js` immutable rule would also pin the worker, to fix before staging runs a PWA build.)
+
+Before the first Mobile run, confirm on the host:
 - `/m`, `/m/` and every `/m/*` path serve `index.html` (SPA fallback), but `/m/manifest.webmanifest` and `/m/*.png` are served as files;
 - `/smartspend-mobile-sw.js` served as `text/javascript` with `Cache-Control: no-cache`; `index.html` `no-cache`; `/assets/*` immutable; the manifest as `application/manifest+json`;
 - HTTPS on the web origin (a worker needs it); CORS on the API allows that origin; security headers unchanged;

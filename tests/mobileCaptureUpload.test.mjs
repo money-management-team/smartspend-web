@@ -6,6 +6,7 @@ import { after, afterEach, beforeEach, describe, it } from "node:test";
 import { click } from "./helpers/dom.mjs";
 import { FORM_WRITES, envelope, failure, installFakeApi } from "./helpers/mobileApi.mjs";
 import { TOKEN_A, USER_A, dom, location, mountMobile, q, resetEnvironment, settle, storeSession, window } from "./helpers/mobileHarness.mjs";
+import { APPROVED_LINE } from "./helpers/launchWrites.mjs";
 
 const gate = await import("../src/mobile/data/writeGate.js");
 const { setVoiceRecorderForTests } = await import("../src/mobile/assist/voiceRecorderFactory.js");
@@ -160,7 +161,7 @@ describe("receipt.upload / voice.upload: the write gate", () => {
 
   it("the shipped APPROVED list is still empty (source audit)", () => {
     const source = readFileSync(new URL("../src/mobile/data/writeGate.js", import.meta.url), "utf8");
-    assert.match(source, /const APPROVED = Object\.freeze\(\[\]\);/);
+    assert.ok(String(source).includes(APPROVED_LINE));
   });
 
   it("Upload stays disabled and truthful for a receipt while the gate is closed, even with a chosen file", async () => {

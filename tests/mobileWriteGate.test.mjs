@@ -6,6 +6,7 @@ import { after, afterEach, beforeEach, describe, it } from "node:test";
 import { CATEGORY_WRITES, installFakeApi } from "./helpers/mobileApi.mjs";
 import { TOKEN_A, USER_A, dom, mountMobile, q, qa, resetEnvironment, storeSession } from "./helpers/mobileHarness.mjs";
 import { categoriesBackend, category } from "./helpers/categoryFixture.mjs";
+import { APPROVED_LINE, LAUNCH_WRITES } from "./helpers/launchWrites.mjs";
 
 const gate = await import("../src/mobile/data/writeGate.js");
 const writeApi = await import("../src/mobile/data/writeApi.js");
@@ -13,9 +14,10 @@ const { classifyOutcome } = await import("../src/mobile/models/categoryForm.js")
 const { WORKFLOWS } = await import("../src/mobile/forms/workflows.js");
 
 /*
- * The write gate, in the state the product ships in: every write closed. Nothing
- * Mobile shows can send one, the facade refuses before any request, and the gate
- * has no switch outside its source.
+ * The write gate, in the state the product ships in: exactly the nine owner-approved
+ * launch writes open (tests/helpers/launchWrites.mjs), every other write closed. The
+ * facade and screen suites below close the gate on purpose (the rollback state): a
+ * closed write sends nothing, and the gate has no switch outside its source.
  */
 
 after(() => dom.window.close());
@@ -42,7 +44,7 @@ afterEach(async () => {
 });
 
 describe("the gate", () => {
-  it("knows every write Mobile has code for, and has all of them closed", () => {
+  it("knows every write Mobile has code for, and opens only the nine launch writes", () => {
     const formWrites = Object.values(WORKFLOWS).map((workflow) => workflow.operation);
     // receipt.upload / voice.upload have no forms/workflows.js entry: assist/MobileReceiptNew.jsx and
     // MobileVoiceNew.jsx send them directly (assist/useCaptureUpload.js), never through DraftForm's review step.
@@ -51,7 +53,7 @@ describe("the gate", () => {
     assert.deepEqual(Object.keys(gate.MOBILE_WRITES).sort(), ["category.create", "category.update", "receipt.upload", "voice.upload", "notifications.markRead", "notifications.markAllRead", "notifications.preferences", "ai.message", "ai.messageFeedback", "ai.insightFeedback", "ai.insightsRefresh", "ai.insightDismiss", "auth.forgotPassword", "auth.resetPassword", "email.resend", "installment.postpone", "installment.skip", "installment.confirm", ...formWrites].sort());
     const DEDUP = ["unique-index", "key-atomic", "key-fix-pending", "once-only", "same-result", "next-open", "duplicates", "unverified"];
     for (const [operation, write] of Object.entries(gate.MOBILE_WRITES)) {
-      assert.equal(gate.isWriteOpen(operation), false, operation);
+      assert.equal(gate.isWriteOpen(operation), LAUNCH_WRITES.includes(operation), operation);
       assert.ok(DEDUP.includes(write.serverDedup), operation);
       assert.ok(["client", "derived", "none"].includes(write.key), operation);
       // A write that moves money is never registered as "nothing stops a copy".
@@ -63,7 +65,7 @@ describe("the gate", () => {
 
   it("has no switch outside its source: no environment, storage, address or global is read", () => {
     const source = readFileSync(new URL("../src/mobile/data/writeGate.js", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
-    assert.match(source, /const APPROVED = Object\.freeze\(\[\]\);/, "APPROVED is empty: opening a write is a visible change to this line");
+    assert.ok(String(source).includes(APPROVED_LINE), "APPROVED is the launch list: opening or closing a write is a visible change to this line");
     // The one build constant it may read: whether this is the test runner (see the test-switch tests below).
     const withoutTestMode = source.replace('const TESTING = import.meta.env.MODE === "test";', "");
     assert.equal(source.match(/import\.meta/g).length, 1, "a single import.meta read");
@@ -82,23 +84,25 @@ describe("the gate", () => {
    * can't open anything.
    */
   for (const mode of ["production", "preview", "staging", "development"]) {
-    it(`in a "${mode}" build the test switch throws and every write stays closed`, async () => {
+    it(`in a "${mode}" build the test switch throws and only the launch writes are open`, async () => {
       const file = new URL("../src/mobile/data/writeGate.js", import.meta.url);
       const { code } = await transformWithOxc(readFileSync(file, "utf8"), "writeGate.js", { lang: "js", define: { "import.meta.env": `({ MODE: "${mode}" })` } });
       const built = await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
       assert.throws(() => built.setWriteApprovalsForTests(Object.keys(built.MOBILE_WRITES)), /SMARTSPEND_TEST_ONLY_WRITE_GATE/);
       assert.throws(() => built.setWriteApprovalsForTests(null), /SMARTSPEND_TEST_ONLY_WRITE_GATE/);
-      for (const operation of Object.keys(built.MOBILE_WRITES)) assert.equal(built.isWriteOpen(operation), false, operation);
-      assert.throws(() => built.assertWriteOpen("transaction.expense"), { code: "WRITE_CLOSED" });
+      for (const operation of Object.keys(built.MOBILE_WRITES)) assert.equal(built.isWriteOpen(operation), LAUNCH_WRITES.includes(operation), operation);
+      assert.throws(() => built.assertWriteOpen("transaction.correct"), { code: "WRITE_CLOSED" });
+      assert.doesNotThrow(() => built.assertWriteOpen("transaction.expense"));
     });
   }
 
-  it("under the test runner the switch works, and going back to null closes everything again", () => {
-    gate.setWriteApprovalsForTests(["category.create"]);
-    assert.equal(gate.isWriteOpen("category.create"), true);
-    assert.equal(gate.isWriteOpen("category.update"), false);
-    gate.setWriteApprovalsForTests(null);
+  it("under the test runner the switch works, and going back to null restores the shipped list", () => {
+    gate.setWriteApprovalsForTests(["category.update"]);
+    assert.equal(gate.isWriteOpen("category.update"), true);
     assert.equal(gate.isWriteOpen("category.create"), false);
+    gate.setWriteApprovalsForTests(null);
+    assert.equal(gate.isWriteOpen("category.update"), false);
+    assert.equal(gate.isWriteOpen("category.create"), true);
   });
 });
 
@@ -121,8 +125,9 @@ const EXPECTED_DEDUP = {
   "ai.insightDismiss": "same-result",
   "ai.settings": "same-result",
   "ai.dataDelete": "same-result",
-  "transaction.expense": "key-fix-pending",
-  "transaction.income": "key-fix-pending",
+  // Atomic on production backend a82197f (PostExpenseAction / PostIncomeAction, atomic: true; FINANCIAL_OPERATIONS).
+  "transaction.expense": "key-atomic",
+  "transaction.income": "key-atomic",
   "transaction.correct": "key-fix-pending",
   "transaction.reverse": "once-only",
   "transfer.create": "key-atomic",
@@ -142,7 +147,8 @@ const EXPECTED_DEDUP = {
   "account.archive": "once-only",
   "budget.create": "unique-index",
   "budget.update": "same-result",
-  "goal.create": "key-fix-pending",
+  // CreateSavingsGoalAction completes its key atomically on production backend a82197f.
+  "goal.create": "key-atomic",
   "goal.update": "same-result",
   "goal.plannedContribution": "duplicates",
   // Smart Savings (data/writePlanApi.js): both versions are checked under row locks and an applied postpone bumps lock_version, so a copy is a 409.
@@ -170,13 +176,13 @@ const EXPECTED_DEDUP = {
 
 const NEXT_OPEN = ["recurring.confirmNext", "recurring.skipNext"];
 const GATE_FILE = new URL("../src/mobile/data/writeGate.js", import.meta.url);
-const EMPTY_APPROVED = "const APPROVED = Object.freeze([]);";
+const SHIPPED_APPROVED = APPROVED_LINE;
 
 /** The shipped gate compiled as a real build would compile it, with APPROVED replaced by `approved`. */
 async function buildGateWith(approved, mode = "production") {
   const source = readFileSync(GATE_FILE, "utf8");
-  assert.ok(source.includes(EMPTY_APPROVED), "the shipped APPROVED line is present");
-  const changed = source.replace(EMPTY_APPROVED, `const APPROVED = Object.freeze(${JSON.stringify(approved)});`);
+  assert.ok(source.includes(SHIPPED_APPROVED), "the shipped APPROVED line is present");
+  const changed = source.replace(SHIPPED_APPROVED, `const APPROVED = Object.freeze(${JSON.stringify(approved)});`);
   const { code } = await transformWithOxc(changed, "writeGate.js", { lang: "js", define: { "import.meta.env": `({ MODE: "${mode}" })` } });
   return import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
 }
@@ -226,16 +232,18 @@ describe("the safety classification", () => {
     assert.deepEqual(api.calls, []);
   });
 
-  it("account and budget creates are unique-index, not keyed, and closed", () => {
+  it("account and budget creates are unique-index, not keyed, and open as launch writes", () => {
     for (const operation of ["account.create", "budget.create"]) {
       assert.equal(gate.MOBILE_WRITES[operation].serverDedup, "unique-index", operation);
       assert.equal(gate.MOBILE_WRITES[operation].key, "none", `${operation} takes no Idempotency-Key: a copy is refused, not replayed`);
-      assert.equal(gate.isWriteOpen(operation), false, operation);
+      assert.equal(gate.isWriteOpen(operation), true, operation);
     }
   });
 });
 
-describe("the facade", () => {
+describe("the facade, with every write closed (the rollback state)", () => {
+  beforeEach(() => gate.setWriteApprovalsForTests([]));
+
   it("refuses before sending: no request is made at all", async () => {
     api = installFakeApi(() => ({ body: { status: true, data: {} } }), { allowWrites: CATEGORY_WRITES });
     assert.throws(() => writeApi.sendCategoryCreate({ workspace_id: 1, name: "Rent", type: "expense" }), (error) => error.name === "WriteClosedError" && error.code === "WRITE_CLOSED");
@@ -250,7 +258,9 @@ describe("the facade", () => {
   });
 });
 
-describe("the screens", () => {
+describe("the screens, with every write closed (the rollback state)", () => {
+  beforeEach(() => gate.setWriteApprovalsForTests([]));
+
   it("the category list offers no way to add one, says why, and points to the full version", async () => {
     await open("/m/planning/categories");
     assert.equal(q("[data-sm-action='new-category']"), null);

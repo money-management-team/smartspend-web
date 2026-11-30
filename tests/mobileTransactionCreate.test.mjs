@@ -6,6 +6,7 @@ import { after, afterEach, beforeEach, describe, it } from "node:test";
 import { change, click, submit } from "./helpers/dom.mjs";
 import { FORM_WRITES, account, envelope, installFakeApi } from "./helpers/mobileApi.mjs";
 import { TOKEN_A, USER_A, dom, mountMobile, q, qa, resetEnvironment, settle, storeSession, window } from "./helpers/mobileHarness.mjs";
+import { APPROVED_LINE } from "./helpers/launchWrites.mjs";
 
 const gate = await import("../src/mobile/data/writeGate.js");
 const { sendWorkflowWrite } = await import("../src/mobile/data/writeApi.js");
@@ -21,7 +22,7 @@ const { buildTransactionResult } = await import("../src/mobile/models/transactio
  * and in the entry's currency, the category must be active, of the entry's type and in the account's workspace, and an
  * expense may not exceed the balance unless the account allows a negative one (422 with the server's message).
  *
- * Both writes are "key-fix-pending" (the completion of the key is atomic only on the unmerged 6b696d72) and stay CLOSED
+ * Both writes are "key-atomic" (the key completes with the money on production backend a82197f) and stay CLOSED
  * in the product: APPROVED is empty. These tests open them only through the test runner's switch, against a fake
  * backend that follows those rules.
  */
@@ -173,18 +174,19 @@ afterEach(async () => {
 });
 
 describe("the registration", () => {
-  it("both are money writes with a client key, key-fix-pending, and closed by default", () => {
-    assert.deepEqual({ ...gate.MOBILE_WRITES["transaction.expense"] }, { endpoint: "POST /transactions/expense", moves: true, key: "client", serverDedup: "key-fix-pending" });
-    assert.deepEqual({ ...gate.MOBILE_WRITES["transaction.income"] }, { endpoint: "POST /transactions/income", moves: true, key: "client", serverDedup: "key-fix-pending" });
-    assert.equal(gate.isWriteOpen("transaction.expense"), false);
-    assert.equal(gate.isWriteOpen("transaction.income"), false);
-    assert.match(readFileSync(new URL("../src/mobile/data/writeGate.js", import.meta.url), "utf8"), /const APPROVED = Object\.freeze\(\[\]\);/);
+  it("both are money writes with a client key, key-atomic on the production backend, and open as launch writes", () => {
+    assert.deepEqual({ ...gate.MOBILE_WRITES["transaction.expense"] }, { endpoint: "POST /transactions/expense", moves: true, key: "client", serverDedup: "key-atomic" });
+    assert.deepEqual({ ...gate.MOBILE_WRITES["transaction.income"] }, { endpoint: "POST /transactions/income", moves: true, key: "client", serverDedup: "key-atomic" });
+    assert.equal(gate.isWriteOpen("transaction.expense"), true);
+    assert.equal(gate.isWriteOpen("transaction.income"), true);
+    assert.ok(String(readFileSync(new URL("../src/mobile/data/writeGate.js", import.meta.url), "utf8")).includes(APPROVED_LINE));
   });
 
   it("the sender refuses without a request while closed, and refuses without a key when open", () => {
     api = installFakeApi(() => ({ body: envelope({}) }), { allowWrites: [FORM_WRITES.expense, FORM_WRITES.income] });
     for (const operation of Object.values(OPERATIONS)) {
       const write = { operation, input: { account_id: 1, category_id: 4, amount: "1.0000" } };
+      gate.setWriteApprovalsForTests([]); // the rollback state: every write closed
       assert.throws(() => sendWorkflowWrite(write, "mobile-entry-create-12345678"), (error) => error.name === "WriteClosedError");
       gate.setWriteApprovalsForTests([operation]);
       assert.throws(() => sendWorkflowWrite(write), /needs an Idempotency-Key/);
@@ -194,10 +196,10 @@ describe("the registration", () => {
   });
 });
 
-describe("a new expense or income, gate closed (the product)", () => {
+describe("a new expense or income, gate closed (the rollback state: every write closed by the test switch)", () => {
   for (const type of ["expense", "income"]) {
     it(`${type}: can be filled in and reviewed, but Confirm is disabled and nothing is sent`, async () => {
-      await openEntry(type, {}, { approve: null });
+      await openEntry(type, {}, { approve: [] });
       await change(field("account_id"), "1");
       if (type === "expense") await change(field("category_id"), "4");
       await change(field("amount"), "25");
