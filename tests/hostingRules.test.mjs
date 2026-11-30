@@ -30,6 +30,12 @@ test("MIME types: JavaScript and the web app manifest", () => {
   assert.match(active, /AddType application\/manifest\+json \.webmanifest\b/);
 });
 
+test("directory listings and content negotiation are off; security headers are set", () => {
+  assert.match(active, /^Options -Indexes -MultiViews$/m);
+  assert.match(active, /Header set X-Content-Type-Options "nosniff"/);
+  assert.match(active, /Header set Referrer-Policy "strict-origin-when-cross-origin"/);
+});
+
 test("SPA fallback serves index.html for every non-file path, directories included (/m/)", () => {
   assert.match(active, /RewriteCond %\{REQUEST_FILENAME\} !-f/);
   assert.doesNotMatch(active, /!-d/);

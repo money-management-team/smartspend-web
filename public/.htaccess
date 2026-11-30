@@ -2,7 +2,7 @@
 # Shipped in every build from public/.htaccess, so each release carries them.
 # See docs/mobile/RELEASE-AND-ROLLBACK.md "Hosting the release must have".
 
-Options -Indexes
+Options -Indexes -MultiViews
 
 # Single-page app: any path that is not a real file is answered by index.html.
 # Directories are deliberately not exempted: a PWA build has a real dist/m/
@@ -19,6 +19,10 @@ Options -Indexes
   <FilesMatch "^(index\.html|smartspend-mobile-sw\.js|sw\.js|manifest\.webmanifest)$">
     Header set Cache-Control "no-cache"
   </FilesMatch>
+
+  # Security headers kept from the host configuration ("set", so never duplicated).
+  Header set X-Content-Type-Options "nosniff"
+  Header set Referrer-Policy "strict-origin-when-cross-origin"
 </IfModule>
 
 <IfModule mod_mime.c>
