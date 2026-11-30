@@ -140,11 +140,12 @@ Not exercised in a browser: upgrading from a registration made by the first buil
   | Check | Result |
   |---|---|
   | Installation from Chrome | **PASS** (owner, 2026-11-30) |
-  | Standalone launch from the home-screen icon | PENDING |
-  | Sign-in inside the installed app | PENDING |
-  | Navigation, Arabic RTL and English, light and dark | PENDING |
-  | Offline page (airplane mode) | PENDING |
-  | Update prompt (Reload tap) | PENDING |
-  | Safe areas on a notched phone | PENDING |
+  | Standalone launch from the home-screen icon | **PASS** (owner-reported, 2026-11-30) |
+  | Sign-in inside the installed app | **PASS** (owner-reported, 2026-11-30) |
+  | Navigation | **PASS** (owner-reported, 2026-11-30) |
+| Arabic RTL and English, light and dark | not reported |
+  | Offline page (airplane mode) | **PASS** (owner-reported, 2026-11-30) |
+  | Update prompt (Reload tap) | not reported |
+  | Safe areas on a notched phone | not reported |
 
-- **iPhone (Safari, Add to Home Screen):** not yet run; every check PENDING.
+- **iPhone (Safari, Add to Home Screen):** not run. **Postponed until after launch by the owner (2026-11-30), who accepts the residual iOS compatibility risk for this release** ([WRITE-APPROVAL-REGISTER.md](WRITE-APPROVAL-REGISTER.md) section 6).

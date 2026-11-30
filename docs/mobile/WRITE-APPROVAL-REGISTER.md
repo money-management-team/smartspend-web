@@ -214,3 +214,18 @@ The project owner explicitly approved, on 2026-11-30, **waiving the independent 
 | — | Hosting: `index.html` and the worker served with `Cache-Control: no-cache` on Hostinger | **Outstanding.** Production serves `index.html` with no `Cache-Control` (checked 2026-11-30); see [RELEASE-AND-ROLLBACK.md](RELEASE-AND-ROLLBACK.md) "Hosting the release must have" |
 
 **Open point (rule 4):** the write evidence was gathered on **MySQL 8.4.13**; production runs **MariaDB 11.8.9**. Rule 4 makes an approval void when the engine differs. The 268 / 268 compatibility run is the evidence that bridges the two engines; the owner must state, in each write's signature, that it is accepted for that write.
+
+### 2026-11-30 (later): iPhone testing postponed; Android device result
+
+- **iPhone waiver:** the project owner explicitly approved **postponing real iPhone (Safari / WebKit) PWA testing until after launch** and **accepts the residual iOS compatibility risk** for this release only. Condition 3 of 2026-11-27 is therefore met by Android alone for this release. The risk accepted: installation, standalone launch, safe areas, sign-in, offline page and the update prompt are unverified on iOS, so iPhone users may meet a defect the release did not catch; it would be noticed through user reports and fixed by a new build (no write behaviour is iOS-specific; every write stays server-checked).
+- **Android (Chrome, real device), owner-reported PASS:** installation, standalone launch, sign-in, navigation, offline page ([PWA-AND-DEVICE-QA.md](PWA-AND-DEVICE-QA.md)).
+- **Unchanged:** the HTTP 408 and tier 2 decisions of 2026-11-27; the owner-only review above; MariaDB 11.8.9 with 268 / 268 PASS (condition 1). Each of the nine `approvals/<operation>.md` files now has an **Owner sign-off** checklist, all unticked; every decision stays **PENDING** and `APPROVED` stays `Object.freeze([])` until the owner signs. `account.update`, `budget.update` and every untested write stay excluded.
+
+| # | Condition | Status |
+|---|---|---|
+| 1 | Production database | Recorded: MariaDB 11.8.9, 268 / 268 PASS; rule 4 engine difference to be accepted per write in the sign-off |
+| 2 | Backend `a82197f`, P0 unchanged | Confirmed 2026-11-30; re-confirmed in each sign-off |
+| 3 | Real devices | Android PASS (owner-reported); iPhone **postponed by owner waiver** |
+| 4 | Signatures | Owner only; all nine **PENDING** |
+| 5 | First-week ledger / balance monitoring | After activation |
+| — | Hosting no-cache | `public/.htaccess` (`3c7fc39`, `61a6393`); verify with `curl -I` after the first deploy that contains it |

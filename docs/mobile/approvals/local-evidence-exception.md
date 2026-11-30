@@ -12,6 +12,8 @@ The register requires per-write **staging** evidence on the backend commit and d
 
 **Production database (condition 1, BE-05), recorded 2026-11-30:** production runs **MariaDB 11.8.9** (not MySQL); the backend compatibility suite passed **268 / 268** on it (owner-reported). The evidence above was gathered on MySQL 8.4.13, so rule 4 of the register needs the owner's acceptance of this engine difference in each write's signature ([WRITE-APPROVAL-REGISTER.md](../WRITE-APPROVAL-REGISTER.md) section 6, 2026-11-30).
 
+**Devices (condition 3), 2026-11-30:** Android installed-PWA checks owner-reported PASS; real iPhone testing postponed until after launch by owner waiver, residual iOS risk accepted (register section 6).
+
 **Reviewer (condition 4), 2026-11-30:** the owner waived the independent reviewer for this release; each of the nine writes needs the owner's signature only (register section 6). Every write stays PENDING until signed.
 
 Conditions proposed: (a) the production MySQL version is confirmed (BE-05) and recorded here; (b) any change to the production backend commit voids the exception for the affected writes; (c) the first release is watched (ledger vs balances) for the first week.
